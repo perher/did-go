@@ -14,7 +14,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/mitchellh/mapstructure v1.5.0
 	github.com/multiformats/go-multibase v0.3.0
-	github.com/piprate/json-gold v0.5.1-0.20230111113000-6ddbe6e6f19f
+	github.com/piprate/json-gold v0.9.1
 	github.com/stretchr/testify v1.12.1
 	github.com/trustbloc/kms-go v1.2.3
 	github.com/xeipuuv/gojsonschema v1.2.0
@@ -24,6 +24,7 @@ require (
 	github.com/IBM/mathlib v0.3.2 // indirect
 	github.com/bits-and-blooms/bitset v1.30.0 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
+	github.com/cayleygraph/quad v1.3.0 // indirect
 	github.com/consensys/gnark-crypto v0.22.0 // indirect
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 // indirect
 	github.com/google/go-cmp v0.6.0 // indirect
@@ -41,4 +42,4 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 )
 
-replace github.com/piprate/json-gold v0.5.1-0.20230111113000-6ddbe6e6f19f => github.com/trustbloc/json-gold v0.5.2-0.20241206130328-d2135d9f36a8
+replace github.com/piprate/json-gold => github.com/perher/json-gold v0.9.1-fix.1
