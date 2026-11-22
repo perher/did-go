@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/btcsuite/btcutil/base58"
+	"github.com/btcsuite/btcd/address/v2/base58"
 	gojose "github.com/go-jose/go-jose/v3"
 	"github.com/stretchr/testify/require"
 

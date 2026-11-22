@@ -7,7 +7,7 @@ module github.com/trustbloc/did-go
 go 1.26.10
 
 require (
-	github.com/btcsuite/btcutil v1.0.3-0.20201208143702-a53e38424cce
+	github.com/btcsuite/btcd/address/v2 v2.0.1
 	github.com/cenkalti/backoff/v4 v4.3.0
 	github.com/go-jose/go-jose/v3 v3.0.5
 	github.com/golang/mock v1.6.0
@@ -24,6 +24,7 @@ require (
 	github.com/IBM/mathlib v0.3.2 // indirect
 	github.com/bits-and-blooms/bitset v1.30.0 // indirect
 	github.com/btcsuite/btcd/btcec/v2 v2.5.1 // indirect
+	github.com/btcsuite/btcutil v1.0.3-0.20201208143702-a53e38424cce // indirect
 	github.com/cayleygraph/quad v1.3.0 // indirect
 	github.com/consensys/gnark-crypto v0.22.0 // indirect
 	github.com/decred/dcrd/dcrec/secp256k1/v4 v4.4.1 // indirect
