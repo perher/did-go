@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/btcsuite/btcutil/base58"
+	"github.com/btcsuite/btcd/address/v2/base58"
 	"github.com/multiformats/go-multibase"
 	"github.com/trustbloc/kms-go/doc/jose/jwk"
 	"github.com/xeipuuv/gojsonschema"
