@@ -63,6 +63,8 @@ github.com/multiformats/go-multibase v0.3.0/go.mod h1:MoBLQPCkRTOL3eveIPO81860j2
 github.com/onsi/ginkgo v1.6.0/go.mod h1:lLunBs/Ym6LB5Z9jYTR76FiuTmxDTDusOGeTQH+WWjE=
 github.com/onsi/ginkgo v1.7.0/go.mod h1:lLunBs/Ym6LB5Z9jYTR76FiuTmxDTDusOGeTQH+WWjE=
 github.com/onsi/gomega v1.4.3/go.mod h1:ex+gbHU/CVuBBDIJjb2X0qEXbFg53c61hWP/1CpauHY=
+github.com/perher/bbs-signature-go v1.1.0 h1:OGRif0dZB8gznpmjzQXoRHvk18j/EbrOceucf7HTfWs=
+github.com/perher/bbs-signature-go v1.1.0/go.mod h1:91vcplc+44gcaJgDuhpMfSCjc0hNaMLW0fPkIK3Ym0U=
 github.com/perher/json-gold v0.9.1-fix.1 h1:myzXrl9rt6Gp/iK2bSxztIvT/Jzglz2yzvYS3K+vn3g=
 github.com/perher/json-gold v0.9.1-fix.1/go.mod h1:gcirrR3WDKegzR9SNouIB0uFhVqY2FXb2b46f4FN6Ec=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
@@ -76,8 +78,6 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/teserakt-io/golang-ed25519 v0.0.0-20210104091850-3888c087a4c8 h1:RBkacARv7qY5laaXGlF4wFB/tk5rnthhPb8oIBGoagY=
 github.com/teserakt-io/golang-ed25519 v0.0.0-20210104091850-3888c087a4c8/go.mod h1:9PdLyPiZIiW3UopXyRnPYyjUXSpiQNHRLu8fOsR3o8M=
-github.com/trustbloc/bbs-signature-go v1.0.4 h1:+hFHOm5bFmRFrhDFgSS3aREicSzCT+AY7TPtfeJgCi4=
-github.com/trustbloc/bbs-signature-go v1.0.4/go.mod h1:lUhIQ/iBjCAEYqQkWP9gMdIedmgJ2Plmm4nbmjYvW7g=
 github.com/trustbloc/kms-go v1.2.3 h1:Gn6hcxzzZfP7lo8myJIfDmbpRRXpiqARlqRtelMwlxI=
 github.com/trustbloc/kms-go v1.2.3/go.mod h1:i9E5j8pmkEO/wlHTDWTT9RQFdXdraH6qTooGjY40+rE=
 github.com/xeipuuv/gojsonpointer v0.0.0-20180127040702-4e3ac2762d5f/go.mod h1:N2zxlSyiKSe5eX1tZViRH5QA0qijqEDrYZiPEAiq3wU=
