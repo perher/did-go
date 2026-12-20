@@ -41,8 +41,8 @@ github.com/perher/bbs-signature-go v1.1.0 h1:OGRif0dZB8gznpmjzQXoRHvk18j/EbrOceu
 github.com/perher/bbs-signature-go v1.1.0/go.mod h1:91vcplc+44gcaJgDuhpMfSCjc0hNaMLW0fPkIK3Ym0U=
 github.com/perher/json-gold v0.9.1-fix.1 h1:myzXrl9rt6Gp/iK2bSxztIvT/Jzglz2yzvYS3K+vn3g=
 github.com/perher/json-gold v0.9.1-fix.1/go.mod h1:gcirrR3WDKegzR9SNouIB0uFhVqY2FXb2b46f4FN6Ec=
-github.com/perher/kms-go v1.3.0 h1:Z0D6CXNhKpkhKGDPKaiUxODPNeRawcrgMm729ij46Bw=
-github.com/perher/kms-go v1.3.0/go.mod h1:YYg3F5ExMQMuIom/w4U5UJUMh5XNEMLEJ/MyTe5pdTU=
+github.com/perher/kms-go v1.3.1 h1:iy6MQ0ykCbTASa3iyaBuDh1At8kr3NQtCnqXgWIHsaU=
+github.com/perher/kms-go v1.3.1/go.mod h1:YYg3F5ExMQMuIom/w4U5UJUMh5XNEMLEJ/MyTe5pdTU=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/pquerna/cachecontrol v0.2.0 h1:vBXSNuE5MYP9IJ5kjsdo8uq+w41jSPgvba2DEnkRx9k=
 github.com/pquerna/cachecontrol v0.2.0/go.mod h1:NrUG3Z7Rdu85UNR3vm7SOsl1nFIeSiQnrHV5K9mBcUI=
