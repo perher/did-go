@@ -9,7 +9,7 @@ package signer
 import (
 	"time"
 
-	afgotime "github.com/trustbloc/did-go/doc/util/time"
+	afgotime "github.com/perher/did-go/doc/util/time"
 )
 
 func wrapTime(t time.Time) *afgotime.TimeWrapper {

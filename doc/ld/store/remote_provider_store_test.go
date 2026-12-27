@@ -14,7 +14,7 @@ import (
 
 	"github.com/perher/kms-go/spi/storage"
 
-	mockstorage "github.com/trustbloc/did-go/legacy/mock/storage"
+	mockstorage "github.com/perher/did-go/legacy/mock/storage"
 )
 
 func TestNewRemoteProviderStore(t *testing.T) {

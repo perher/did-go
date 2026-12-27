@@ -24,11 +24,11 @@ import (
 	"github.com/perher/kms-go/doc/jose/jwk"
 	"github.com/xeipuuv/gojsonschema"
 
-	"github.com/trustbloc/did-go/doc/did/endpoint"
-	"github.com/trustbloc/did-go/doc/ld/processor"
-	sigproof "github.com/trustbloc/did-go/doc/ld/proof"
-	"github.com/trustbloc/did-go/doc/signature/api"
-	"github.com/trustbloc/did-go/doc/signature/verifier"
+	"github.com/perher/did-go/doc/did/endpoint"
+	"github.com/perher/did-go/doc/ld/processor"
+	sigproof "github.com/perher/did-go/doc/ld/proof"
+	"github.com/perher/did-go/doc/signature/api"
+	"github.com/perher/did-go/doc/signature/verifier"
 )
 
 const (

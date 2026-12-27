@@ -21,8 +21,8 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/require"
 
-	didapi "github.com/trustbloc/did-go/doc/did"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
+	didapi "github.com/perher/did-go/doc/did"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 const (

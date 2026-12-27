@@ -11,8 +11,8 @@ package httpbinding
 import (
 	"strings"
 
+	diddoc "github.com/perher/did-go/doc/did"
 	"github.com/perher/kms-go/doc/util/fingerprint"
-	diddoc "github.com/trustbloc/did-go/doc/did"
 )
 
 // interopPreprocess in a ACAPyInterop build, this converts public sov did docs into a usable format.

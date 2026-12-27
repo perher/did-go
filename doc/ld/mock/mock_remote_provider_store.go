@@ -11,8 +11,8 @@ import (
 
 	"github.com/perher/kms-go/spi/storage"
 
-	"github.com/trustbloc/did-go/doc/ld/store"
-	mockstorage "github.com/trustbloc/did-go/legacy/mock/storage"
+	"github.com/perher/did-go/doc/ld/store"
+	mockstorage "github.com/perher/did-go/legacy/mock/storage"
 )
 
 // RemoteProviderStore is a mock remote JSON-LD context provider store.

@@ -15,9 +15,9 @@ import (
 
 	"github.com/perher/kms-go/spi/storage"
 
-	"github.com/trustbloc/did-go/doc/ld/context"
-	"github.com/trustbloc/did-go/doc/ld/store"
-	mockstorage "github.com/trustbloc/did-go/legacy/mock/storage"
+	"github.com/perher/did-go/doc/ld/context"
+	"github.com/perher/did-go/doc/ld/store"
+	mockstorage "github.com/perher/did-go/legacy/mock/storage"
 )
 
 // ContextStore is a mock JSON-LD context store.

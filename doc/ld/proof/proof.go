@@ -12,7 +12,7 @@ import (
 
 	"github.com/multiformats/go-multibase"
 
-	afgotime "github.com/trustbloc/did-go/doc/util/time"
+	afgotime "github.com/perher/did-go/doc/util/time"
 )
 
 const (

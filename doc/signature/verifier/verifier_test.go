@@ -16,9 +16,9 @@ import (
 	"github.com/perher/kms-go/spi/kms"
 	"github.com/stretchr/testify/require"
 
-	"github.com/trustbloc/did-go/doc/ld/processor"
-	"github.com/trustbloc/did-go/doc/ld/proof"
-	"github.com/trustbloc/did-go/doc/signature/api"
+	"github.com/perher/did-go/doc/ld/processor"
+	"github.com/perher/did-go/doc/ld/proof"
+	"github.com/perher/did-go/doc/signature/api"
 )
 
 //go:embed testdata/valid_doc.jsonld

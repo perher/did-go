@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-module github.com/trustbloc/did-go
+module github.com/perher/did-go
 
 go 1.26.10
 

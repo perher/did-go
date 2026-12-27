@@ -11,7 +11,7 @@ import (
 
 	"github.com/perher/kms-go/spi/kms"
 
-	"github.com/trustbloc/did-go/doc/did"
+	"github.com/perher/did-go/doc/did"
 )
 
 const (

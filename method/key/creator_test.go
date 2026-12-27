@@ -17,7 +17,7 @@ import (
 	"github.com/perher/kms-go/doc/jose/jwk/jwksupport"
 	"github.com/stretchr/testify/require"
 
-	"github.com/trustbloc/did-go/doc/did"
+	"github.com/perher/did-go/doc/did"
 )
 
 func TestBuild(t *testing.T) {
