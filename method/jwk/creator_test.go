@@ -12,10 +12,10 @@ import (
 	"encoding/json"
 	"testing"
 
+	jwkapi "github.com/perher/kms-go/doc/jose/jwk"
+	"github.com/perher/kms-go/doc/jose/jwk/jwksupport"
 	"github.com/stretchr/testify/require"
 	"github.com/trustbloc/did-go/pkg/canonicalizer"
-	jwkapi "github.com/trustbloc/kms-go/doc/jose/jwk"
-	"github.com/trustbloc/kms-go/doc/jose/jwk/jwksupport"
 
 	"github.com/trustbloc/did-go/doc/did"
 	"github.com/trustbloc/did-go/method/jwk"

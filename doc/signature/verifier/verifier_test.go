@@ -13,8 +13,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/perher/kms-go/spi/kms"
 	"github.com/stretchr/testify/require"
-	"github.com/trustbloc/kms-go/spi/kms"
 
 	"github.com/trustbloc/did-go/doc/ld/processor"
 	"github.com/trustbloc/did-go/doc/ld/proof"

@@ -25,7 +25,7 @@ import (
 
 	"github.com/trustbloc/did-go/doc/internal/mock/signature"
 
-	"github.com/trustbloc/kms-go/doc/jose/jwk"
+	"github.com/perher/kms-go/doc/jose/jwk"
 
 	"github.com/trustbloc/did-go/doc/did/endpoint"
 	"github.com/trustbloc/did-go/doc/ld/testutil"

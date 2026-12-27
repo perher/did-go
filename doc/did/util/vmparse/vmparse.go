@@ -9,7 +9,7 @@ package vmparse
 import (
 	"fmt"
 
-	"github.com/trustbloc/kms-go/spi/kms"
+	"github.com/perher/kms-go/spi/kms"
 
 	"github.com/trustbloc/did-go/doc/did"
 )

@@ -21,7 +21,7 @@ import (
 
 	"github.com/btcsuite/btcd/address/v2/base58"
 	"github.com/multiformats/go-multibase"
-	"github.com/trustbloc/kms-go/doc/jose/jwk"
+	"github.com/perher/kms-go/doc/jose/jwk"
 	"github.com/xeipuuv/gojsonschema"
 
 	"github.com/trustbloc/did-go/doc/did/endpoint"

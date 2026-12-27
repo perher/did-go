@@ -14,8 +14,8 @@ import (
 	"testing"
 
 	"github.com/btcsuite/btcd/address/v2/base58"
+	"github.com/perher/kms-go/doc/jose/jwk/jwksupport"
 	"github.com/stretchr/testify/require"
-	"github.com/trustbloc/kms-go/doc/jose/jwk/jwksupport"
 
 	"github.com/trustbloc/did-go/doc/did"
 )

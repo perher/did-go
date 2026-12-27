@@ -11,8 +11,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/perher/kms-go/doc/jose/jwk"
 	"github.com/trustbloc/did-go/pkg/canonicalizer"
-	"github.com/trustbloc/kms-go/doc/jose/jwk"
 
 	"github.com/trustbloc/did-go/doc/did"
 	vdrapi "github.com/trustbloc/did-go/vdr/api"

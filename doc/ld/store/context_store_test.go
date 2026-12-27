@@ -15,7 +15,7 @@ import (
 	jsonld "github.com/piprate/json-gold/ld"
 	"github.com/stretchr/testify/require"
 
-	"github.com/trustbloc/kms-go/spi/storage"
+	"github.com/perher/kms-go/spi/storage"
 
 	ldcontext "github.com/trustbloc/did-go/doc/ld/context"
 	"github.com/trustbloc/did-go/doc/ld/context/embed"
