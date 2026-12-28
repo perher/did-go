@@ -11,8 +11,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/trustbloc/did-go/method/jwk"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
+	"github.com/perher/did-go/method/jwk"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 var _ vdrapi.VDR = (*jwk.VDR)(nil) // verify interface compliance

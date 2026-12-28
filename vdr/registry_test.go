@@ -12,9 +12,9 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/trustbloc/did-go/doc/did"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
-	mockvdr "github.com/trustbloc/did-go/vdr/mock"
+	"github.com/perher/did-go/doc/did"
+	vdrapi "github.com/perher/did-go/vdr/api"
+	mockvdr "github.com/perher/did-go/vdr/mock"
 )
 
 func TestRegistry_New(t *testing.T) {

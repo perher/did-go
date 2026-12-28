@@ -12,7 +12,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	afgotime "github.com/trustbloc/did-go/doc/util/time"
+	afgotime "github.com/perher/did-go/doc/util/time"
 )
 
 func TestAddManyProofs(t *testing.T) {

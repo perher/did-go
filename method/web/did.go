@@ -12,7 +12,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/trustbloc/did-go/doc/did"
+	"github.com/perher/did-go/doc/did"
 )
 
 const (

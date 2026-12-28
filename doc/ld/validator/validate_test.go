@@ -14,9 +14,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	ldcontext "github.com/trustbloc/did-go/doc/ld/context"
-	ldloader "github.com/trustbloc/did-go/doc/ld/documentloader"
-	ldtestutil "github.com/trustbloc/did-go/doc/ld/testutil"
+	ldcontext "github.com/perher/did-go/doc/ld/context"
+	ldloader "github.com/perher/did-go/doc/ld/documentloader"
+	ldtestutil "github.com/perher/did-go/doc/ld/testutil"
 )
 
 //nolint:gochecknoglobals

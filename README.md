@@ -1,14 +1,14 @@
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://raw.githubusercontent.com/trustbloc/did-go/main/LICENSE)
-[![Release](https://img.shields.io/github/release/trustbloc/did-go.svg?style=flat-square)](https://github.com/trustbloc/did-go/releases/latest)
-[![Godocs](https://img.shields.io/badge/godoc-reference-blue.svg)](https://godoc.org/github.com/trustbloc/did-go)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://raw.githubusercontent.com/perher/did-go/main/LICENSE)
+[![Release](https://img.shields.io/github/release/perher/did-go.svg?style=flat-square)](https://github.com/perher/did-go/releases/latest)
+[![Godocs](https://img.shields.io/badge/godoc-reference-blue.svg)](https://godoc.org/github.com/perher/did-go)
 
-[![Build Status](https://github.com/trustbloc/did-go/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/trustbloc/did-go/actions/workflows/build.yml)
-[![Go Report Card](https://goreportcard.com/badge/github.com/trustbloc/did-go)](https://goreportcard.com/report/github.com/trustbloc/did-go)
+[![Build Status](https://github.com/perher/did-go/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/perher/did-go/actions/workflows/build.yml)
+[![Go Report Card](https://goreportcard.com/badge/github.com/perher/did-go)](https://goreportcard.com/report/github.com/perher/did-go)
 
 
-# TrustBloc Decentralized Identifier (DID) Go Library
+# Decentralized Identifier (DID) Go Library
 
-The TrustBloc DID Go repo contains core [W3C Decentralized Identifier (DID)](https://www.w3.org/TR/did-core/) related shared code.
+The DID Go repo contains core [W3C Decentralized Identifier (DID)](https://www.w3.org/TR/did-core/) related shared code.
 
 The library has the following implementations.
 - [W3C Decentralized Identifier (DID)](https://www.w3.org/TR/did-core/) Data model

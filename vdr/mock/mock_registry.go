@@ -11,9 +11,9 @@ import (
 	"crypto/rand"
 	"time"
 
-	"github.com/trustbloc/did-go/doc/did"
-	"github.com/trustbloc/did-go/doc/did/endpoint"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
+	"github.com/perher/did-go/doc/did"
+	"github.com/perher/did-go/doc/did/endpoint"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 // VDRegistry mock implementation of vdr

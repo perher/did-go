@@ -16,9 +16,9 @@ import (
 
 	jsonld "github.com/piprate/json-gold/ld"
 
-	"github.com/trustbloc/kms-go/spi/storage"
+	"github.com/perher/kms-go/spi/storage"
 
-	ldcontext "github.com/trustbloc/did-go/doc/ld/context"
+	ldcontext "github.com/perher/did-go/doc/ld/context"
 )
 
 const (

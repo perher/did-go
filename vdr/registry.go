@@ -11,8 +11,8 @@ import (
 	"fmt"
 	"strings"
 
-	diddoc "github.com/trustbloc/did-go/doc/did"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
+	diddoc "github.com/perher/did-go/doc/did"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 const didAcceptOpt = "didAcceptOpt"

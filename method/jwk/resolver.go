@@ -11,10 +11,10 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/trustbloc/kms-go/doc/jose/jwk"
+	"github.com/perher/kms-go/doc/jose/jwk"
 
-	"github.com/trustbloc/did-go/doc/did"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
+	"github.com/perher/did-go/doc/did"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 const (

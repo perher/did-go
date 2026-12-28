@@ -13,7 +13,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/trustbloc/did-go/doc/ld/processor"
+	"github.com/perher/did-go/doc/ld/processor"
 )
 
 const (

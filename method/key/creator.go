@@ -11,11 +11,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/trustbloc/kms-go/doc/util/fingerprint"
-	"github.com/trustbloc/kms-go/util/cryptoutil"
+	"github.com/perher/kms-go/doc/util/fingerprint"
+	"github.com/perher/kms-go/util/cryptoutil"
 
-	"github.com/trustbloc/did-go/doc/did"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
+	"github.com/perher/did-go/doc/did"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 const (

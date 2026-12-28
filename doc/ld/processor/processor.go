@@ -16,7 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/piprate/json-gold/ld"
 
-	"github.com/trustbloc/did-go/doc/util/maphelpers"
+	"github.com/perher/did-go/doc/util/maphelpers"
 )
 
 const (

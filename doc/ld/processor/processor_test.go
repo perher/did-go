@@ -15,9 +15,9 @@ import (
 	"github.com/piprate/json-gold/ld"
 	"github.com/stretchr/testify/require"
 
-	ldcontext "github.com/trustbloc/did-go/doc/ld/context"
-	"github.com/trustbloc/did-go/doc/ld/processor"
-	"github.com/trustbloc/did-go/doc/ld/testutil"
+	ldcontext "github.com/perher/did-go/doc/ld/context"
+	"github.com/perher/did-go/doc/ld/processor"
+	"github.com/perher/did-go/doc/ld/testutil"
 )
 
 const defaultAlgorithm = "URDNA2015"

@@ -23,14 +23,14 @@ import (
 	gojose "github.com/go-jose/go-jose/v4"
 	"github.com/stretchr/testify/require"
 
-	"github.com/trustbloc/did-go/doc/internal/mock/signature"
+	"github.com/perher/did-go/doc/internal/mock/signature"
 
-	"github.com/trustbloc/kms-go/doc/jose/jwk"
+	"github.com/perher/kms-go/doc/jose/jwk"
 
-	"github.com/trustbloc/did-go/doc/did/endpoint"
-	"github.com/trustbloc/did-go/doc/ld/testutil"
-	"github.com/trustbloc/did-go/doc/signature/api"
-	"github.com/trustbloc/did-go/doc/signature/signer"
+	"github.com/perher/did-go/doc/did/endpoint"
+	"github.com/perher/did-go/doc/ld/testutil"
+	"github.com/perher/did-go/doc/signature/api"
+	"github.com/perher/did-go/doc/signature/signer"
 )
 
 const pemPK = `-----BEGIN PUBLIC KEY-----

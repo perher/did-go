@@ -10,11 +10,11 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/perher/did-go/pkg/canonicalizer"
 	"github.com/stretchr/testify/require"
-	"github.com/trustbloc/did-go/pkg/canonicalizer"
 
-	"github.com/trustbloc/did-go/doc/did"
-	"github.com/trustbloc/did-go/method/jwk"
+	"github.com/perher/did-go/doc/did"
+	"github.com/perher/did-go/method/jwk"
 )
 
 func TestReadInvalidDID(t *testing.T) {

@@ -16,8 +16,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/trustbloc/did-go/doc/did"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
+	"github.com/perher/did-go/doc/did"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 var errLogger = log.New(os.Stderr, " [did-go/vdr/httpbinding] ", log.Ldate|log.Ltime|log.LUTC)

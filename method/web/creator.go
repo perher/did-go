@@ -9,8 +9,8 @@ package web
 import (
 	"errors"
 
-	"github.com/trustbloc/did-go/doc/did"
-	vdrapi "github.com/trustbloc/did-go/vdr/api"
+	"github.com/perher/did-go/doc/did"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 // Create creates a did:web diddoc (unsupported at the moment).

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"sync"
 
-	spi "github.com/trustbloc/kms-go/spi/storage"
+	spi "github.com/perher/kms-go/spi/storage"
 )
 
 const (
