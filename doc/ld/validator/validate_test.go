@@ -9,10 +9,8 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"testing"
 
-	"github.com/piprate/json-gold/ld"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -34,6 +32,9 @@ var (
 
 	//go:embed testdata/context/wallet_v1.jsonld
 	walletV1Context []byte
+
+	//go:embed testdata/context/citizenship_v4rc1.jsonld
+	citizenshipV4RC1Context []byte
 
 	//go:embed testdata/extended_model.json
 	extendedModel string
@@ -610,7 +611,10 @@ var credentialWithInvalidType []byte
 var credentialWithValidType []byte
 
 func TestValidateType(t *testing.T) {
-	loader := ld.NewCachingDocumentLoader(ld.NewDefaultDocumentLoader(http.DefaultClient))
+	loader := createTestDocumentLoader(t, ldcontext.Document{
+		URL:     "https://w3id.org/citizenship/v4rc1",
+		Content: citizenshipV4RC1Context,
+	})
 
 	t.Run("invalid type", func(t *testing.T) {
 		var parsed map[string]any
