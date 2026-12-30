@@ -39,8 +39,8 @@ github.com/multiformats/go-multibase v0.3.0 h1:8helZD2+4Db7NNWFiktk2NePbF0boolBe
 github.com/multiformats/go-multibase v0.3.0/go.mod h1:MoBLQPCkRTOL3eveIPO81860j2AQY8JwcnNlRkGRUfI=
 github.com/perher/bbs-signature-go v1.2.0 h1:vD7PHsQvRGv/OhC3ExjfX0nOvResrztjpnobw76KF8I=
 github.com/perher/bbs-signature-go v1.2.0/go.mod h1:jix/MS8rY4tZJhQrQQOktIxJuIMWi+ubjVt6Dk5NOC8=
-github.com/perher/json-gold v0.9.1-fix.1 h1:myzXrl9rt6Gp/iK2bSxztIvT/Jzglz2yzvYS3K+vn3g=
-github.com/perher/json-gold v0.9.1-fix.1/go.mod h1:gcirrR3WDKegzR9SNouIB0uFhVqY2FXb2b46f4FN6Ec=
+github.com/perher/json-gold v0.9.1-fix.2 h1:s69SLWbr0VEfEV6D6ZKbgpG7Y87h/31HUutDldEJjHg=
+github.com/perher/json-gold v0.9.1-fix.2/go.mod h1:gcirrR3WDKegzR9SNouIB0uFhVqY2FXb2b46f4FN6Ec=
 github.com/perher/kms-go v1.4.0 h1:VQpyvHKt4Ck+osXd+Ufe0F15jEBpeEg5spjdACK6Bew=
 github.com/perher/kms-go v1.4.0/go.mod h1:Toj+pE7yPg2hG0mRjy5eH0+eInZH9OwJoM+13OPw4ag=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=

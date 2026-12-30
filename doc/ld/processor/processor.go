@@ -40,9 +40,16 @@ type processorOpts struct {
 	removeInvalidRDF       bool
 	frameBlankNodes        bool
 	validateRDF            bool
+	safeMode               bool
 	documentLoader         ld.DocumentLoader
 	externalContexts       []string
 	messageDigestAlgorithm ld.MessageDigestAlgorithm
+}
+
+func (o *processorOpts) failOnDataLoss() bool {
+	removeInvalidRDF := o.removeInvalidRDF && !o.validateRDF
+
+	return o.safeMode && !removeInvalidRDF
 }
 
 // Opts are the options for JSON LD operations on docs (like canonicalization or compacting).
@@ -85,6 +92,15 @@ func WithValidateRDF() Opts {
 	}
 }
 
+// WithSafeMode option makes canonicalizing, compacting and expanding a document fail instead of silently dropping data,
+// such as properties that aren't defined in its contexts or, when canonicalizing, ids that aren't URLs.
+// 'WithRemoveAllInvalidRDF' takes precedence over this option.
+func WithSafeMode() Opts {
+	return func(opts *processorOpts) {
+		opts.safeMode = true
+	}
+}
+
 // WithMessageDigestAlgorithm option is for defining another
 // message digest algorithm than default ld.MessageDigestAlgorithmSHA256.
 func WithMessageDigestAlgorithm(mda ld.MessageDigestAlgorithm) Opts {
@@ -122,6 +138,7 @@ func (p *Processor) GetCanonicalDocument(doc map[string]any, opts ...Opts) ([]by
 	ldOptions.Algorithm = p.algorithm
 	ldOptions.Format = format
 	ldOptions.ProduceGeneralizedRdf = true
+	ldOptions.SafeMode = procOptions.failOnDataLoss()
 	ldOptions.DocumentLoader = procOptions.documentLoader
 
 	if len(procOptions.externalContexts) > 0 {
@@ -204,6 +221,7 @@ func (p *Processor) getContextAndOptions(
 	ldOptions.ProcessingMode = ld.JsonLd_1_1
 	ldOptions.Format = format
 	ldOptions.ProduceGeneralizedRdf = true
+	ldOptions.SafeMode = procOptions.failOnDataLoss()
 	ldOptions.DocumentLoader = procOptions.documentLoader
 
 	if context == nil {

@@ -10,6 +10,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"log"
+	"maps"
 	"testing"
 
 	"github.com/piprate/json-gold/ld"
@@ -206,6 +207,74 @@ func TestGetCanonicalDocument(t *testing.T) {
 	})
 }
 
+func TestProcessor_WithSafeMode(t *testing.T) {
+	t.Parallel()
+
+	loader := testutil.WithDocumentLoader(t)
+	valid := map[string]any{
+		"@context": "https://www.w3.org/ns/credentials/v2",
+		"id":       "urn:uuid:58172aac-d8ba-11ed-83dd-0b3aef56cc33",
+		"type":     "VerifiableCredential",
+		"issuer":   "did:example:issuer",
+	}
+	with := func(property string, value any) map[string]any {
+		doc := maps.Clone(valid)
+		doc[property] = value
+
+		return doc
+	}
+
+	want, err := processor.Default().GetCanonicalDocument(valid, loader)
+	require.NoError(t, err)
+
+	got, err := processor.Default().GetCanonicalDocument(valid, loader, processor.WithSafeMode())
+	require.NoError(t, err)
+	require.Equal(t, string(want), string(got))
+
+	_, err = processor.Default().Compact(valid, nil, loader, processor.WithSafeMode())
+	require.NoError(t, err)
+
+	t.Run("undefined property", func(t *testing.T) {
+		t.Parallel()
+
+		doc := with("undefined", "value")
+
+		got, err := processor.Default().GetCanonicalDocument(doc, loader)
+		require.NoError(t, err)
+		require.Equal(t, string(want), string(got))
+
+		_, err = processor.Default().GetCanonicalDocument(doc, loader, processor.WithSafeMode())
+		requireErrorCode(t, err, ld.InvalidProperty)
+
+		_, err = processor.Default().GetCanonicalDocument(doc, loader, processor.WithSafeMode(),
+			processor.WithRemoveAllInvalidRDF())
+		require.NoError(t, err)
+
+		_, err = processor.Default().GetCanonicalDocument(doc, loader, processor.WithSafeMode(),
+			processor.WithRemoveAllInvalidRDF(), processor.WithValidateRDF())
+		requireErrorCode(t, err, ld.InvalidProperty)
+
+		_, err = processor.Default().Compact(doc, nil, loader, processor.WithSafeMode())
+		requireErrorCode(t, err, ld.InvalidProperty)
+
+		_, err = processor.Default().Expand(doc, nil, loader, processor.WithSafeMode())
+		requireErrorCode(t, err, ld.InvalidProperty)
+	})
+
+	t.Run("id that isn't a URL", func(t *testing.T) {
+		t.Parallel()
+
+		doc := with("id", "58172aac-d8ba-11ed-83dd-0b3aef56cc33")
+
+		got, err := processor.Default().GetCanonicalDocument(doc, loader)
+		require.NoError(t, err)
+		require.Empty(t, string(got))
+
+		_, err = processor.Default().GetCanonicalDocument(doc, loader, processor.WithSafeMode())
+		requireErrorCode(t, err, ld.RelativeIRIReference)
+	})
+}
+
 func TestCompact(t *testing.T) {
 	t.Run("Test json ld processor compact", func(t *testing.T) {
 		doc := map[string]any{
@@ -355,6 +424,14 @@ func TestTransformBlankNodes(t *testing.T) {
 
 	gt := processor.TransformBlankNode(g)
 	require.Equal(t, ge, gt)
+}
+
+func requireErrorCode(t *testing.T, err error, code ld.ErrorCode) {
+	t.Helper()
+
+	var ldErr *ld.JsonLdError
+	require.ErrorAs(t, err, &ldErr)
+	require.Equal(t, code, ldErr.Code)
 }
 
 func BenchmarkGetCanonicalDocument(b *testing.B) {

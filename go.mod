@@ -41,4 +41,4 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 )
 
-replace github.com/piprate/json-gold => github.com/perher/json-gold v0.9.1-fix.1
+replace github.com/piprate/json-gold => github.com/perher/json-gold v0.9.1-fix.2

@@ -18,6 +18,8 @@ var (
 	w3orgCredentialsV1 []byte
 	//go:embed third_party/w3.org/credentials_v2.jsonld
 	w3orgCredentialsV2 []byte
+	//go:embed third_party/w3.org/data-integrity_v2.jsonld
+	w3orgDataIntegrityV2 []byte
 	//go:embed third_party/w3.org/did_v1.jsonld
 	w3orgDID []byte
 	//go:embed third_party/w3c-ccg.github.io/did_v0.11.jsonld
@@ -167,5 +169,10 @@ var Contexts = []ldcontext.Document{ //nolint:gochecknoglobals
 		URL:         "https://w3id.org/security/suites/ed25519-2020/v1",
 		DocumentURL: "https://digitalbazaar.github.io/ed25519-signature-2020-context/contexts/ed25519-signature-2020-v1.jsonld", //nolint: lll
 		Content:     ed255192020,
+	},
+	{
+		URL:         "https://w3id.org/security/data-integrity/v2",
+		DocumentURL: "https://www.w3.org/2025/credentials/vcdi/context/v2.jsonld",
+		Content:     w3orgDataIntegrityV2,
 	},
 }
