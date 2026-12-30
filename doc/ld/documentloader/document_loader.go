@@ -9,6 +9,7 @@ package documentloader
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	jsonld "github.com/piprate/json-gold/ld"
@@ -73,7 +74,7 @@ func prepareContexts(
 ) ([]ldcontext.Document, error) {
 	m := make(map[string]ldcontext.Document)
 
-	for _, c := range append(embed.Contexts, opts.extraContexts...) {
+	for _, c := range slices.Concat(embed.Contexts, opts.extraContexts) {
 		m[c.URL] = c
 	}
 
