@@ -16,9 +16,9 @@ import (
 const (
 	// DIDMethod did method.
 	DIDMethod = "key"
-	// EncryptionKey encryption key.
+	// EncryptionKey option to add a *did.VerificationMethod as keyAgreement to a created DID document.
 	EncryptionKey = "encryptionKey"
-	// KeyType option to create a new kms key for DIDDocs with empty VerificationMethod.
+	// KeyType option to create a new key for DIDDocs with empty VerificationMethod.
 	KeyType = "keyType"
 )
 

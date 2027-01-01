@@ -9,10 +9,9 @@ package api
 import (
 	"time"
 
-	"github.com/perher/did-go/doc/ld/proof"
-	"github.com/perher/kms-go/doc/jose/jwk"
-
+	"github.com/perher/did-go/doc/jwk"
 	"github.com/perher/did-go/doc/ld/processor"
+	"github.com/perher/did-go/doc/ld/proof"
 )
 
 // Context holds signing options and private key.

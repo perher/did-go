@@ -12,7 +12,7 @@ import (
 	"strings"
 
 	diddoc "github.com/perher/did-go/doc/did"
-	"github.com/perher/kms-go/doc/util/fingerprint"
+	"github.com/perher/did-go/doc/fingerprint"
 )
 
 // interopPreprocess in a ACAPyInterop build, this converts public sov did docs into a usable format.

@@ -9,9 +9,8 @@ package vmparse
 import (
 	"fmt"
 
-	"github.com/perher/kms-go/spi/kms"
-
 	"github.com/perher/did-go/doc/did"
+	"github.com/perher/did-go/doc/keytype"
 )
 
 const (
@@ -20,11 +19,11 @@ const (
 	ed25519VerificationKey2018 = "Ed25519VerificationKey2018"
 )
 
-// VMToBytesTypeCrv parses a DID doc Verification Method and returns the public key bytes, KMS KeyType, and key Curve.
-func VMToBytesTypeCrv(vm *did.VerificationMethod) ([]byte, kms.KeyType, string, error) {
+// VMToBytesTypeCrv parses a DID doc Verification Method and returns the public key bytes, KeyType, and key Curve.
+func VMToBytesTypeCrv(vm *did.VerificationMethod) ([]byte, keytype.KeyType, string, error) {
 	switch vm.Type {
 	case ed25519VerificationKey2018:
-		return vm.Value, kms.ED25519Type, "Ed25519", nil
+		return vm.Value, keytype.ED25519, "Ed25519", nil
 	case jsonWebKey2020, jwsVerificationKey2020:
 		k := vm.JSONWebKey()
 
@@ -35,7 +34,7 @@ func VMToBytesTypeCrv(vm *did.VerificationMethod) ([]byte, kms.KeyType, string, 
 
 		kt, err := k.KeyType()
 		if err != nil {
-			return nil, "", "", fmt.Errorf("getting kms.KeyType of verification key: %w", err)
+			return nil, "", "", fmt.Errorf("getting keytype.KeyType of verification key: %w", err)
 		}
 
 		return kb, kt, k.Crv, nil
@@ -44,17 +43,17 @@ func VMToBytesTypeCrv(vm *did.VerificationMethod) ([]byte, kms.KeyType, string, 
 	}
 }
 
-// VMToTypeCrv parses a DID doc Verification Method and returns the KMS KeyType, and key Curve.
-func VMToTypeCrv(vm *did.VerificationMethod) (kms.KeyType, string, error) {
+// VMToTypeCrv parses a DID doc Verification Method and returns the KeyType, and key Curve.
+func VMToTypeCrv(vm *did.VerificationMethod) (keytype.KeyType, string, error) {
 	switch vm.Type {
 	case ed25519VerificationKey2018:
-		return kms.ED25519Type, "Ed25519", nil
+		return keytype.ED25519, "Ed25519", nil
 	case jsonWebKey2020, jwsVerificationKey2020:
 		k := vm.JSONWebKey()
 
 		kt, err := k.KeyType()
 		if err != nil {
-			return "", "", fmt.Errorf("getting kms.KeyType of verification key: %w", err)
+			return "", "", fmt.Errorf("getting keytype.KeyType of verification key: %w", err)
 		}
 
 		return kt, k.Crv, nil

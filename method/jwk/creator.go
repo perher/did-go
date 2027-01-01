@@ -11,10 +11,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/perher/did-go/pkg/canonicalizer"
-	"github.com/perher/kms-go/doc/jose/jwk"
-
 	"github.com/perher/did-go/doc/did"
+	"github.com/perher/did-go/doc/jwk"
+	"github.com/perher/did-go/pkg/canonicalizer"
 	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
