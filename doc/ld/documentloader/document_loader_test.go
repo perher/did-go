@@ -9,20 +9,18 @@ package documentloader_test
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
 	jsonld "github.com/piprate/json-gold/ld"
 	"github.com/stretchr/testify/require"
 
-	"github.com/perher/kms-go/spi/storage"
-
 	ldcontext "github.com/perher/did-go/doc/ld/context"
 	"github.com/perher/did-go/doc/ld/context/embed"
 	"github.com/perher/did-go/doc/ld/documentloader"
 	mockldstore "github.com/perher/did-go/doc/ld/mock"
 	"github.com/perher/did-go/doc/ld/store"
-	mockstorage "github.com/perher/did-go/legacy/mock/storage"
 )
 
 const sampleJSONLDContext = `
@@ -44,7 +42,10 @@ func TestNewDocumentLoader(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, loader)
 
-		require.Equal(t, len(embed.Contexts), len(store.Store.Store))
+		for _, c := range embed.Contexts {
+			_, err = store.Get(c.URL)
+			require.NoError(t, err)
+		}
 	})
 
 	t.Run("Extra context replaces embedded context with the same URL", func(t *testing.T) {
@@ -62,7 +63,7 @@ func TestNewDocumentLoader(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, loader)
 
-		assertContextInStore(t, store.Store, extraContext.URL, "extra")
+		assertContextInStore(t, store, extraContext.URL, "extra")
 	})
 
 	t.Run("Load contexts from the remote provider", func(t *testing.T) {
@@ -89,8 +90,15 @@ func TestNewDocumentLoader(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, loader)
 
-		require.Equal(t, len(embed.Contexts)+2, len(contextStore.Store.Store))
-		require.Equal(t, 1, len(remoteProviderStore.Store.Store))
+		for _, c := range slices.Concat(embed.Contexts, p.Documents) {
+			_, err = contextStore.Get(c.URL)
+			require.NoError(t, err)
+		}
+
+		records, err := remoteProviderStore.GetAll()
+		require.NoError(t, err)
+		require.Len(t, records, 1)
+		require.Equal(t, p.Endpoint(), records[0].Endpoint)
 	})
 
 	t.Run("Fail to get contexts from the remote provider", func(t *testing.T) {
@@ -141,18 +149,13 @@ func TestLoadDocument(t *testing.T) {
 		require.NotNil(t, c)
 		require.NoError(t, err)
 
-		b, err := json.Marshal(&jsonld.RemoteDocument{
+		store := mockldstore.NewMockContextStore()
+
+		err = store.Put("https://example.com/context.jsonld", &jsonld.RemoteDocument{
 			DocumentURL: "https://example.com/context.jsonld",
 			Document:    c,
 		})
 		require.NoError(t, err)
-
-		store := mockldstore.NewMockContextStore()
-		store.Store.Store = map[string]mockstorage.DBEntry{
-			"https://example.com/context.jsonld": {
-				Value: b,
-			},
-		}
 
 		loader, err := documentloader.NewDocumentLoader(createMockProvider(withContextStore(store)))
 		require.NotNil(t, loader)
@@ -193,7 +196,6 @@ func TestLoadDocument(t *testing.T) {
 
 	t.Run("Fetch remote context document and import into store", func(t *testing.T) {
 		store := mockldstore.NewMockContextStore()
-		store.Store.ErrGet = storage.ErrDataNotFound
 
 		loader, err := documentloader.NewDocumentLoader(createMockProvider(withContextStore(store)),
 			documentloader.WithRemoteDocumentLoader(&mockRemoteDocumentLoader{}))
@@ -206,12 +208,13 @@ func TestLoadDocument(t *testing.T) {
 		require.NotNil(t, rd)
 		require.NoError(t, err)
 
-		require.NotNil(t, store.Store.Store["https://example.com/context.jsonld"])
+		stored, err := store.Get("https://example.com/context.jsonld")
+		require.NoError(t, err)
+		require.Equal(t, rd, stored)
 	})
 
 	t.Run("ErrContextNotFound if no context document found in a store", func(t *testing.T) {
 		store := mockldstore.NewMockContextStore()
-		store.Store.ErrGet = storage.ErrDataNotFound
 
 		loader, err := documentloader.NewDocumentLoader(createMockProvider(withContextStore(store)))
 		require.NotNil(t, loader)
@@ -225,7 +228,7 @@ func TestLoadDocument(t *testing.T) {
 
 	t.Run("Fail to get context from store", func(t *testing.T) {
 		store := mockldstore.NewMockContextStore()
-		store.Store.ErrGet = errors.New("get error")
+		store.ErrGet = errors.New("get error")
 
 		loader, err := documentloader.NewDocumentLoader(createMockProvider(withContextStore(store)))
 		require.NotNil(t, loader)
@@ -240,7 +243,6 @@ func TestLoadDocument(t *testing.T) {
 
 	t.Run("Fail to load remote context document", func(t *testing.T) {
 		store := mockldstore.NewMockContextStore()
-		store.Store.ErrGet = storage.ErrDataNotFound
 
 		loader, err := documentloader.NewDocumentLoader(createMockProvider(withContextStore(store)),
 			documentloader.WithRemoteDocumentLoader(&mockRemoteDocumentLoader{
@@ -263,8 +265,7 @@ func TestLoadDocument(t *testing.T) {
 		require.NotNil(t, loader)
 		require.NoError(t, err)
 
-		store.Store.ErrGet = storage.ErrDataNotFound
-		store.Store.ErrPut = errors.New("put error")
+		store.ErrPut = errors.New("put error")
 
 		rd, err := loader.LoadDocument("https://example.com/context.jsonld")
 
@@ -274,15 +275,10 @@ func TestLoadDocument(t *testing.T) {
 	})
 }
 
-func assertContextInStore(t *testing.T, store storage.Store, url, value string) {
+func assertContextInStore(t *testing.T, contextStore store.ContextStore, url, value string) {
 	t.Helper()
 
-	b, err := store.Get(url)
-	require.NoError(t, err)
-
-	var rd jsonld.RemoteDocument
-
-	err = json.Unmarshal(b, &rd)
+	rd, err := contextStore.Get(url)
 	require.NoError(t, err)
 
 	require.Equal(t, value, rd.Document.(map[string]any)["@context"])
