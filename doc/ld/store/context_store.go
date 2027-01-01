@@ -8,28 +8,21 @@ package store
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"log"
-	"os"
+	"maps"
+	"sync"
 
 	jsonld "github.com/piprate/json-gold/ld"
-
-	"github.com/perher/kms-go/spi/storage"
 
 	ldcontext "github.com/perher/did-go/doc/ld/context"
 )
 
-const (
-	// ContextStoreName is a JSON-LD context store name.
-	ContextStoreName = "ldcontexts"
+// ErrDataNotFound is returned when a context or a remote provider record is not found in the store.
+var ErrDataNotFound = errors.New("data not found")
 
-	// ContextRecordTag is a tag associated with every record in the store.
-	ContextRecordTag = "record"
-)
-
-var errLogger = log.New(os.Stderr, " [did-go/doc/ld/store] ", log.Ldate|log.Ltime|log.LUTC)
+var errEmptyURL = errors.New("context URL cannot be empty")
 
 // ContextStore represents a repository for JSON-LD context operations.
 type ContextStore interface {
@@ -39,32 +32,27 @@ type ContextStore interface {
 	Delete(documents []ldcontext.Document) error
 }
 
-// ContextStoreImpl is a default implementation of JSON-LD context repository.
+// ContextStoreImpl is the default, in-memory implementation of JSON-LD context repository.
+// It is safe for concurrent use.
 type ContextStoreImpl struct {
-	store storage.Store
+	mu sync.RWMutex
+	// contexts holds serialized documents, so that callers of Get never share a mutable document.
+	contexts map[string][]byte
 }
 
-// NewContextStore returns a new instance of ContextStoreImpl.
-func NewContextStore(storageProvider storage.Provider) (*ContextStoreImpl, error) {
-	store, err := storageProvider.OpenStore(ContextStoreName)
-	if err != nil {
-		return nil, fmt.Errorf("open store: %w", err)
-	}
-
-	err = storageProvider.SetStoreConfig(ContextStoreName,
-		storage.StoreConfiguration{TagNames: []string{ContextRecordTag}})
-	if err != nil {
-		return nil, fmt.Errorf("set store config: %w", err)
-	}
-
-	return &ContextStoreImpl{store: store}, nil
+// NewContextStore returns a new, empty instance of ContextStoreImpl.
+func NewContextStore() *ContextStoreImpl {
+	return &ContextStoreImpl{contexts: make(map[string][]byte)}
 }
 
-// Get returns JSON-LD remote document from the underlying storage by context url.
+// Get returns JSON-LD remote document from the store by context url.
 func (s *ContextStoreImpl) Get(u string) (*jsonld.RemoteDocument, error) {
-	b, err := s.store.Get(u)
-	if err != nil {
-		return nil, fmt.Errorf("get context from store: %w", err)
+	s.mu.RLock()
+	b, ok := s.contexts[u]
+	s.mu.RUnlock()
+
+	if !ok {
+		return nil, fmt.Errorf("get context from store: %w", ErrDataNotFound)
 	}
 
 	var rd jsonld.RemoteDocument
@@ -76,118 +64,69 @@ func (s *ContextStoreImpl) Get(u string) (*jsonld.RemoteDocument, error) {
 	return &rd, nil
 }
 
-// Put saves JSON-LD remote document into the underlying storage under key u (context url).
+// Put saves JSON-LD remote document under key u (context url).
 func (s *ContextStoreImpl) Put(u string, rd *jsonld.RemoteDocument) error {
+	if u == "" {
+		return fmt.Errorf("put remote document: %w", errEmptyURL)
+	}
+
 	b, err := json.Marshal(rd)
 	if err != nil {
 		return fmt.Errorf("marshal remote document: %w", err)
 	}
 
-	if err := s.store.Put(u, b); err != nil {
-		return fmt.Errorf("put remote document: %w", err)
-	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.contexts[u] = b
 
 	return nil
 }
 
-// Import imports JSON-LD contexts into the underlying storage.
+// Import imports JSON-LD contexts, replacing contexts with the same URL.
+// Nothing is imported if any of the documents is invalid.
 func (s *ContextStoreImpl) Import(documents []ldcontext.Document) error {
-	hashes, err := computeContextHashes(s.store)
-	if err != nil {
-		return fmt.Errorf("compute context hashes: %w", err)
-	}
-
-	var contexts []ldcontext.Document
-
-	for _, c := range documents {
-		b, er := getRemoteDocumentBytes(c)
-		if er != nil {
-			return fmt.Errorf("get remote document bytes: %w", er)
-		}
-
-		// filter out up-to-date contexts
-		if computeHash(b) == hashes[c.URL] {
-			continue
-		}
-
-		contexts = append(contexts, c)
-	}
-
-	// import context documents into the underlying storage
-	if err = save(s.store, contexts); err != nil {
-		return fmt.Errorf("save context documents: %w", err)
-	}
-
-	return nil
-}
-
-// Delete deletes matched context documents in the underlying storage.
-// Documents are matched by context URL and ld.RemoteDocument content hash.
-func (s *ContextStoreImpl) Delete(documents []ldcontext.Document) error {
-	hashes, err := computeContextHashes(s.store)
-	if err != nil {
-		return fmt.Errorf("compute context hashes: %w", err)
-	}
+	contexts := make(map[string][]byte, len(documents))
 
 	for _, d := range documents {
-		b, er := getRemoteDocumentBytes(d)
-		if er != nil {
-			return fmt.Errorf("get remote document bytes: %w", er)
+		if d.URL == "" {
+			return fmt.Errorf("save context documents: %w", errEmptyURL)
 		}
 
-		// delete document only if content hashes match
-		if computeHash(b) == hashes[d.URL] {
-			if err := s.store.Delete(d.URL); err != nil {
-				return fmt.Errorf("delete context document: %w", err)
-			}
+		b, err := getRemoteDocumentBytes(d)
+		if err != nil {
+			return fmt.Errorf("get remote document bytes: %w", err)
 		}
+
+		contexts[d.URL] = b
 	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	maps.Copy(s.contexts, contexts)
 
 	return nil
 }
 
-func computeContextHashes(store storage.Store) (map[string]string, error) {
-	iter, err := store.Query(ContextRecordTag)
-	if err != nil {
-		return nil, fmt.Errorf("query store: %w", err)
+// Delete deletes matched context documents.
+// Documents are matched by context URL and ld.RemoteDocument content.
+func (s *ContextStoreImpl) Delete(documents []ldcontext.Document) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, d := range documents {
+		b, err := getRemoteDocumentBytes(d)
+		if err != nil {
+			return fmt.Errorf("get remote document bytes: %w", err)
+		}
+
+		if stored, ok := s.contexts[d.URL]; ok && bytes.Equal(stored, b) {
+			delete(s.contexts, d.URL)
+		}
 	}
 
-	defer func() {
-		er := iter.Close()
-		if er != nil {
-			errLogger.Printf("Failed to close iterator: %s", er.Error())
-		}
-	}()
-
-	contexts := make(map[string]string)
-
-	for {
-		if ok, err := iter.Next(); !ok || err != nil {
-			if err != nil {
-				return nil, fmt.Errorf("next entry: %w", err)
-			}
-
-			break
-		}
-
-		k, err := iter.Key()
-		if err != nil {
-			return nil, fmt.Errorf("get key: %w", err)
-		}
-
-		v, err := iter.Value()
-		if err != nil {
-			return nil, fmt.Errorf("get value: %w", err)
-		}
-
-		contexts[k] = computeHash(v)
-	}
-
-	return contexts, nil
-}
-
-func computeHash(b []byte) string {
-	return fmt.Sprintf("%x", sha256.Sum256(b))
+	return nil
 }
 
 func getRemoteDocumentBytes(d ldcontext.Document) ([]byte, error) {
@@ -207,20 +146,4 @@ func getRemoteDocumentBytes(d ldcontext.Document) ([]byte, error) {
 	}
 
 	return b, nil
-}
-
-// save stores contexts into the underlying storage.
-func save(store storage.Store, contexts []ldcontext.Document) error {
-	for _, c := range contexts {
-		b, err := getRemoteDocumentBytes(c)
-		if err != nil {
-			return fmt.Errorf("get remote document bytes: %w", err)
-		}
-
-		if err := store.Put(c.URL, b, storage.Tag{Name: ContextRecordTag}); err != nil {
-			return fmt.Errorf("store context: %w", err)
-		}
-	}
-
-	return nil
 }

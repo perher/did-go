@@ -14,8 +14,6 @@ import (
 
 	jsonld "github.com/piprate/json-gold/ld"
 
-	"github.com/perher/kms-go/spi/storage"
-
 	ldcontext "github.com/perher/did-go/doc/ld/context"
 	"github.com/perher/did-go/doc/ld/context/embed"
 	ldstore "github.com/perher/did-go/doc/ld/store"
@@ -107,7 +105,7 @@ func prepareContexts(
 func (l *DocumentLoader) LoadDocument(u string) (*jsonld.RemoteDocument, error) {
 	rd, err := l.store.Get(u)
 	if err != nil {
-		if !errors.Is(err, storage.ErrDataNotFound) {
+		if !errors.Is(err, ldstore.ErrDataNotFound) {
 			return nil, fmt.Errorf("load document: %w", err)
 		}
 

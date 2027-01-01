@@ -9,18 +9,15 @@ package store_test
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
+	"sync"
 	"testing"
 
 	jsonld "github.com/piprate/json-gold/ld"
 	"github.com/stretchr/testify/require"
 
-	"github.com/perher/kms-go/spi/storage"
-
 	ldcontext "github.com/perher/did-go/doc/ld/context"
 	"github.com/perher/did-go/doc/ld/context/embed"
 	ldstore "github.com/perher/did-go/doc/ld/store"
-	mockstorage "github.com/perher/did-go/legacy/mock/storage"
 )
 
 const (
@@ -37,135 +34,71 @@ const (
 	sampleContextURL = "https://example.com/context.jsonld"
 )
 
-func TestNewContextStore(t *testing.T) {
-	t.Run("Success", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-
-		store, err := ldstore.NewContextStore(storageProvider)
-
-		require.NoError(t, err)
-		require.NotNil(t, store)
-	})
-
-	t.Run("Fail to open store", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.ErrOpenStoreHandle = errors.New("open store error")
-		storageProvider.ErrSetStoreConfig = errors.New("set store config error")
-
-		store, err := ldstore.NewContextStore(storageProvider)
-
-		require.Nil(t, store)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "open store")
-	})
-
-	t.Run("Fail to set store config", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.ErrSetStoreConfig = errors.New("set store config error")
-
-		store, err := ldstore.NewContextStore(storageProvider)
-
-		require.Nil(t, store)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "set store config")
-	})
-}
-
 func TestContextStoreImpl_Get(t *testing.T) {
 	t.Run("Success", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
+		contextStore := ldstore.NewContextStore()
 
-		setSampleContextInStore(t, storageProvider.Store)
+		want := getRemoteDocument(t, json.RawMessage(sampleJSONLDContext))
+		want.DocumentURL = "https://example.com/document.jsonld"
 
-		contextStore, err := ldstore.NewContextStore(storageProvider)
+		require.NoError(t, contextStore.Put(sampleContextURL, want))
+
+		got, err := contextStore.Get(sampleContextURL)
 		require.NoError(t, err)
-
-		rd, err := contextStore.Get("https://example.com/context.jsonld")
-
-		require.NoError(t, err)
-		require.NotNil(t, rd)
+		require.Equal(t, want, got)
 	})
 
-	t.Run("Fail to get context from store", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrGet = errors.New("get error")
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		rd, err := contextStore.Get("https://example.com/context.jsonld")
+	t.Run("Context not found", func(t *testing.T) {
+		rd, err := ldstore.NewContextStore().Get(sampleContextURL)
 
 		require.Nil(t, rd)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "get context from store")
+		require.ErrorIs(t, err, ldstore.ErrDataNotFound)
+	})
+
+	t.Run("Changes to a returned document don't affect the store", func(t *testing.T) {
+		contextStore := ldstore.NewContextStore()
+		importSampleContext(t, contextStore)
+
+		rd, err := contextStore.Get(sampleContextURL)
+		require.NoError(t, err)
+
+		delete(rd.Document.(map[string]any), "@context")
+
+		rd, err = contextStore.Get(sampleContextURL)
+		require.NoError(t, err)
+		require.Equal(t, getRemoteDocument(t, json.RawMessage(sampleJSONLDContext)), rd)
 	})
 }
 
 func TestContextStoreImpl_Put(t *testing.T) {
-	t.Run("Success", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		rd := getRemoteDocument(t, json.RawMessage(sampleJSONLDContext))
-
-		err = contextStore.Put("https://example.com/context.jsonld", rd)
-
-		require.NoError(t, err)
-		require.Equal(t, 1, len(storageProvider.Store.Store))
+	t.Run("Empty URL", func(t *testing.T) {
+		err := ldstore.NewContextStore().Put("", getRemoteDocument(t, json.RawMessage(sampleJSONLDContext)))
+		require.ErrorContains(t, err, "context URL cannot be empty")
 	})
 
-	t.Run("Fail to put remote document", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrPut = errors.New("put error")
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		rd := getRemoteDocument(t, json.RawMessage(sampleJSONLDContext))
-
-		err = contextStore.Put("https://example.com/context.jsonld", rd)
-
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "put remote document")
+	t.Run("Fail to marshal remote document", func(t *testing.T) {
+		err := ldstore.NewContextStore().Put(sampleContextURL, &jsonld.RemoteDocument{Document: make(chan int)})
+		require.ErrorContains(t, err, "marshal remote document")
 	})
 }
 
 func TestContextStoreImpl_Import(t *testing.T) {
-	t.Run("Import up-to-date contexts only once", func(t *testing.T) {
-		store := &mockStore{
-			MockStore: &mockstorage.MockStore{
-				Store: make(map[string]mockstorage.DBEntry),
-			},
+	t.Run("Import embedded contexts repeatedly", func(t *testing.T) {
+		contextStore := ldstore.NewContextStore()
+
+		require.NoError(t, contextStore.Import(embed.Contexts))
+		require.NoError(t, contextStore.Import(embed.Contexts))
+
+		for _, c := range embed.Contexts {
+			rd, err := contextStore.Get(c.URL)
+			require.NoError(t, err)
+			require.Equal(t, c.DocumentURL, rd.DocumentURL)
+			require.NotNil(t, rd.Document)
 		}
-
-		storageProvider := &mockstorage.MockStoreProvider{Custom: store}
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		err = contextStore.Import(embed.Contexts)
-		require.NoError(t, err)
-		require.Equal(t, len(embed.Contexts), len(store.Store))
-
-		store.BatchSize = 0
-
-		err = contextStore.Import(embed.Contexts) // import the same contexts again
-		require.NoError(t, err)
-
-		require.Equal(t, 0, store.BatchSize)
-		require.Equal(t, len(embed.Contexts), len(store.Store))
 	})
 
 	t.Run("Import outdated contexts", func(t *testing.T) {
-		store := &mockStore{
-			MockStore: &mockstorage.MockStore{
-				Store: make(map[string]mockstorage.DBEntry),
-			},
-		}
-
-		storageProvider := &mockstorage.MockStoreProvider{Custom: store}
+		contextStore := ldstore.NewContextStore()
 
 		contexts := []ldcontext.Document{
 			{
@@ -174,270 +107,118 @@ func TestContextStoreImpl_Import(t *testing.T) {
 			},
 		}
 
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		err = contextStore.Import(contexts)
-		require.NoError(t, err)
-
-		assertContextInStore(t, store, sampleContextURL, "original-context")
+		require.NoError(t, contextStore.Import(contexts))
+		assertContextInStore(t, contextStore, sampleContextURL, "original-context")
 
 		contexts[0].Content = json.RawMessage(`{"@context":"updated-context"}`)
 
-		err = contextStore.Import(contexts)
-		require.NoError(t, err)
-
-		assertContextInStore(t, store, sampleContextURL, "updated-context")
+		require.NoError(t, contextStore.Import(contexts))
+		assertContextInStore(t, contextStore, sampleContextURL, "updated-context")
 	})
 
-	t.Run("Fail to query store for contexts", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrQuery = errors.New("query error")
+	t.Run("Nothing is imported if a document is invalid", func(t *testing.T) {
+		valid := ldcontext.Document{URL: sampleContextURL, Content: json.RawMessage(sampleJSONLDContext)}
 
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
+		for name, tt := range map[string]struct {
+			invalid ldcontext.Document
+			wantErr string
+		}{
+			"no content": {ldcontext.Document{URL: "url"}, "document from reader"},
+			"no URL":     {ldcontext.Document{Content: valid.Content}, "context URL cannot be empty"},
+		} {
+			t.Run(name, func(t *testing.T) {
+				contextStore := ldstore.NewContextStore()
 
-		err = contextStore.Import(embed.Contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "query store")
-	})
+				err := contextStore.Import([]ldcontext.Document{valid, tt.invalid})
+				require.ErrorContains(t, err, tt.wantErr)
 
-	t.Run("Fail to get next entry while iterating over query set", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrNext = errors.New("next error")
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		err = contextStore.Import(embed.Contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "next entry")
-	})
-
-	t.Run("Fail to get key from iterator", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrKey = errors.New("key error")
-
-		setSampleContextInStore(t, storageProvider.Store)
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		err = contextStore.Import(embed.Contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "get key")
-	})
-
-	t.Run("Fail to get value from iterator", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrValue = errors.New("value error")
-
-		setSampleContextInStore(t, storageProvider.Store)
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		err = contextStore.Import(embed.Contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "get value")
-	})
-
-	t.Run("Fail to read context document file", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrValue = errors.New("value error")
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		err = contextStore.Import([]ldcontext.Document{
-			{
-				URL:     "url",
-				Content: nil,
-			},
-		})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "document from reader")
-	})
-
-	t.Run("Fail to store batch of context documents", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrPut = errors.New("error")
-
-		contextStore, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		err = contextStore.Import(embed.Contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "store context: error")
+				_, err = contextStore.Get(sampleContextURL)
+				require.ErrorIs(t, err, ldstore.ErrDataNotFound)
+			})
+		}
 	})
 }
 
 func TestContextStoreImpl_Delete(t *testing.T) {
 	t.Run("Delete matched contexts", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
+		contextStore := ldstore.NewContextStore()
+		importSampleContext(t, contextStore)
 
-		setSampleContextInStore(t, storageProvider.Store)
-
-		store, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		contexts := []ldcontext.Document{
+		err := contextStore.Delete([]ldcontext.Document{
 			{
 				URL:     sampleContextURL,
 				Content: json.RawMessage(sampleJSONLDContext),
 			},
-		}
-
-		err = store.Delete(contexts)
+		})
 		require.NoError(t, err)
-		require.Equal(t, 0, len(storageProvider.Store.Store))
+
+		_, err = contextStore.Get(sampleContextURL)
+		require.ErrorIs(t, err, ldstore.ErrDataNotFound)
 	})
 
-	t.Run("Fail to query store for contexts", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrQuery = errors.New("query error")
+	t.Run("Keep contexts with other content", func(t *testing.T) {
+		contextStore := ldstore.NewContextStore()
+		importSampleContext(t, contextStore)
 
-		store, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		contexts := []ldcontext.Document{
+		err := contextStore.Delete([]ldcontext.Document{
 			{
 				URL:     sampleContextURL,
-				Content: json.RawMessage(sampleJSONLDContext),
+				Content: json.RawMessage(`{"@context":"other"}`),
 			},
-		}
-
-		err = store.Delete(contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "query store")
-	})
-
-	t.Run("Fail to get next entry while iterating over query set", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrNext = errors.New("next error")
-
-		store, err := ldstore.NewContextStore(storageProvider)
+		})
 		require.NoError(t, err)
 
-		contexts := []ldcontext.Document{
-			{
-				URL:     sampleContextURL,
-				Content: json.RawMessage(sampleJSONLDContext),
-			},
-		}
-
-		err = store.Delete(contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "next entry")
-	})
-
-	t.Run("Fail to get key from iterator", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrKey = errors.New("key error")
-
-		setSampleContextInStore(t, storageProvider.Store)
-
-		store, err := ldstore.NewContextStore(storageProvider)
+		_, err = contextStore.Get(sampleContextURL)
 		require.NoError(t, err)
-
-		contexts := []ldcontext.Document{
-			{
-				URL:     sampleContextURL,
-				Content: json.RawMessage(sampleJSONLDContext),
-			},
-		}
-
-		err = store.Delete(contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "get key")
-	})
-
-	t.Run("Fail to get value from iterator", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrValue = errors.New("value error")
-
-		setSampleContextInStore(t, storageProvider.Store)
-
-		store, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		contexts := []ldcontext.Document{
-			{
-				URL:     sampleContextURL,
-				Content: json.RawMessage(sampleJSONLDContext),
-			},
-		}
-
-		err = store.Import(contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "get value")
 	})
 
 	t.Run("Fail to read context document file", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrValue = errors.New("value error")
-
-		store, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		contexts := []ldcontext.Document{
-			{
-				URL:     sampleContextURL,
-				Content: nil,
-			},
-		}
-
-		err = store.Delete(contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "document from reader")
-	})
-
-	t.Run("Fail to delete context document", func(t *testing.T) {
-		storageProvider := mockstorage.NewMockStoreProvider()
-		storageProvider.Store.ErrDelete = errors.New("delete error")
-
-		setSampleContextInStore(t, storageProvider.Store)
-
-		store, err := ldstore.NewContextStore(storageProvider)
-		require.NoError(t, err)
-
-		contexts := []ldcontext.Document{
-			{
-				URL:     sampleContextURL,
-				Content: json.RawMessage(sampleJSONLDContext),
-			},
-		}
-
-		err = store.Delete(contexts)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "delete context document")
+		err := ldstore.NewContextStore().Delete([]ldcontext.Document{{URL: sampleContextURL}})
+		require.ErrorContains(t, err, "document from reader")
 	})
 }
 
-func assertContextInStore(t *testing.T, store storage.Store, url, value string) {
-	t.Helper()
-
-	b, err := store.Get(url)
-	require.NoError(t, err)
-
-	var rd jsonld.RemoteDocument
-
-	err = json.Unmarshal(b, &rd)
-	require.NoError(t, err)
-
-	require.Equal(t, value, rd.Document.(map[string]any)["@context"])
-}
-
-func setSampleContextInStore(t *testing.T, store storage.Store) {
-	t.Helper()
+func TestContextStoreImpl_Concurrency(t *testing.T) {
+	contextStore := ldstore.NewContextStore()
+	importSampleContext(t, contextStore)
 
 	rd := getRemoteDocument(t, json.RawMessage(sampleJSONLDContext))
 
-	b, err := json.Marshal(rd)
-	require.NoError(t, err)
+	var wg sync.WaitGroup
 
-	err = store.Put(sampleContextURL, b, storage.Tag{Name: ldstore.ContextRecordTag})
+	for range 10 {
+		wg.Go(func() {
+			_, err := contextStore.Get(sampleContextURL)
+			if err != nil {
+				t.Error(err)
+			}
+
+			if err = contextStore.Put(sampleContextURL, rd); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+
+	wg.Wait()
+}
+
+func assertContextInStore(t *testing.T, store ldstore.ContextStore, url, value string) {
+	t.Helper()
+
+	rd, err := store.Get(url)
 	require.NoError(t, err)
+	require.Equal(t, value, rd.Document.(map[string]any)["@context"])
+}
+
+func importSampleContext(t *testing.T, store ldstore.ContextStore) {
+	t.Helper()
+
+	require.NoError(t, store.Import([]ldcontext.Document{
+		{
+			URL:     sampleContextURL,
+			Content: json.RawMessage(sampleJSONLDContext),
+		},
+	}))
 }
 
 func getRemoteDocument(t *testing.T, content json.RawMessage) *jsonld.RemoteDocument {
@@ -447,15 +228,4 @@ func getRemoteDocument(t *testing.T, content json.RawMessage) *jsonld.RemoteDocu
 	require.NoError(t, err)
 
 	return &jsonld.RemoteDocument{Document: document}
-}
-
-type mockStore struct {
-	*mockstorage.MockStore
-	BatchSize int
-}
-
-func (s *mockStore) Batch(operations []storage.Operation) error {
-	s.BatchSize = len(operations)
-
-	return s.MockStore.Batch(operations)
 }

@@ -8,23 +8,10 @@ package store
 
 import (
 	"fmt"
-	"time"
+	"slices"
+	"sync"
 
-	"github.com/cenkalti/backoff/v4"
 	"github.com/google/uuid"
-
-	"github.com/perher/kms-go/spi/storage"
-)
-
-const (
-	// RemoteProviderStoreName is a remote provider store name.
-	RemoteProviderStoreName = "remoteproviders"
-
-	// RemoteProviderRecordTag is a tag associated with every record in the store.
-	RemoteProviderRecordTag = "record"
-
-	queryRetryBackoffInterval = 100 * time.Millisecond
-	queryRetryMaxRetries      = 5
 )
 
 // RemoteProviderRecord is a record in store with remote provider info.
@@ -41,176 +28,68 @@ type RemoteProviderStore interface {
 	Delete(id string) error
 }
 
-// RemoteProviderStoreImpl is a default implementation of remote provider repository.
+// RemoteProviderStoreImpl is the default, in-memory implementation of remote provider repository.
+// It is safe for concurrent use.
 type RemoteProviderStoreImpl struct {
-	store               storage.Store
-	debugDisableBackoff bool
+	mu      sync.RWMutex
+	records []RemoteProviderRecord
 }
 
-// NewRemoteProviderStore returns a new instance of RemoteProviderStoreImpl.
-func NewRemoteProviderStore(storageProvider storage.Provider) (*RemoteProviderStoreImpl, error) {
-	store, err := storageProvider.OpenStore(RemoteProviderStoreName)
-	if err != nil {
-		return nil, fmt.Errorf("open store: %w", err)
-	}
-
-	err = storageProvider.SetStoreConfig(RemoteProviderStoreName,
-		storage.StoreConfiguration{TagNames: []string{RemoteProviderRecordTag}})
-	if err != nil {
-		return nil, fmt.Errorf("set store config: %w", err)
-	}
-
-	return &RemoteProviderStoreImpl{store: store}, nil
+// NewRemoteProviderStore returns a new, empty instance of RemoteProviderStoreImpl.
+func NewRemoteProviderStore() *RemoteProviderStoreImpl {
+	return &RemoteProviderStoreImpl{}
 }
 
-// Get returns a remote provider record from the underlying storage.
+// Get returns a remote provider record from the store.
 func (s *RemoteProviderStoreImpl) Get(id string) (*RemoteProviderRecord, error) {
-	b, err := s.store.Get(id)
-	if err != nil {
-		return nil, fmt.Errorf("get remote provider from store: %w", err)
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	for _, r := range s.records {
+		if r.ID == id {
+			return &r, nil
+		}
 	}
 
-	return &RemoteProviderRecord{
-		ID:       id,
-		Endpoint: string(b),
-	}, nil
+	return nil, fmt.Errorf("get remote provider from store: %w", ErrDataNotFound)
 }
 
-// GetAll returns all remote provider records from the underlying storage.
+// GetAll returns all remote provider records in the order they were saved.
 func (s *RemoteProviderStoreImpl) GetAll() ([]RemoteProviderRecord, error) {
-	iter, err := s.store.Query(RemoteProviderRecordTag)
-	if err != nil {
-		return nil, fmt.Errorf("query store: %w", err)
-	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 
-	defer func() {
-		er := iter.Close()
-		if er != nil {
-			errLogger.Printf("Failed to close iterator: %s", er.Error())
-		}
-	}()
-
-	var records []RemoteProviderRecord
-
-	for {
-		if ok, err := iter.Next(); !ok || err != nil {
-			if err != nil {
-				return nil, fmt.Errorf("next entry: %w", err)
-			}
-
-			break
-		}
-
-		k, err := iter.Key()
-		if err != nil {
-			return nil, fmt.Errorf("get key: %w", err)
-		}
-
-		v, err := iter.Value()
-		if err != nil {
-			return nil, fmt.Errorf("get value: %w", err)
-		}
-
-		records = append(records, RemoteProviderRecord{
-			ID:       k,
-			Endpoint: string(v),
-		})
-	}
-
-	return records, nil
+	return slices.Clone(s.records), nil
 }
 
-// Save creates a new remote provider record and saves it to the underlying storage.
+// Save creates a new remote provider record and saves it.
 // If record with given endpoint already exists in the store, it is returned to the caller.
 func (s *RemoteProviderStoreImpl) Save(endpoint string) (*RemoteProviderRecord, error) {
-	foundRecord, err := s.findEndpoint(endpoint)
-	if err != nil {
-		return nil, err
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, r := range s.records {
+		if r.Endpoint == endpoint {
+			return &r, nil
+		}
 	}
 
-	if foundRecord != nil {
-		return foundRecord, nil
-	}
-
-	record := &RemoteProviderRecord{
+	record := RemoteProviderRecord{
 		ID:       uuid.New().String(),
 		Endpoint: endpoint,
 	}
 
-	if err := s.store.Put(record.ID,
-		[]byte(record.Endpoint),
-		storage.Tag{Name: RemoteProviderRecordTag},
-	); err != nil {
-		return nil, fmt.Errorf("save new remote provider record: %w", err)
-	}
+	s.records = append(s.records, record)
 
-	return record, nil
+	return &record, nil
 }
 
-//nolint:gocognit // refactor is risky; split when next changing this code
-func (s RemoteProviderStoreImpl) findEndpoint(endpoint string) (*RemoteProviderRecord, error) { // nolint:gocyclo
-	var (
-		foundRecord *RemoteProviderRecord
-		retries     backoff.BackOff
-	)
-
-	if s.debugDisableBackoff {
-		retries = &backoff.StopBackOff{}
-	} else {
-		retries = backoff.WithMaxRetries(backoff.NewConstantBackOff(queryRetryBackoffInterval), queryRetryMaxRetries)
-	}
-
-	return foundRecord, backoff.Retry(func() error {
-		iter, err := s.store.Query(RemoteProviderRecordTag)
-		if err != nil {
-			return fmt.Errorf("query store: %w", err)
-		}
-
-		defer func() {
-			er := iter.Close()
-			if er != nil {
-				errLogger.Printf("Failed to close iterator: %s", er.Error())
-			}
-		}()
-
-		for {
-			if ok, err := iter.Next(); !ok || err != nil {
-				if err != nil {
-					return fmt.Errorf("next entry: %w", err)
-				}
-
-				break
-			}
-
-			k, err := iter.Key()
-			if err != nil {
-				return fmt.Errorf("get key: %w", err)
-			}
-
-			v, err := iter.Value()
-			if err != nil {
-				return fmt.Errorf("get value: %w", err)
-			}
-
-			if endpoint == string(v) {
-				foundRecord = &RemoteProviderRecord{
-					ID:       k,
-					Endpoint: string(v),
-				}
-
-				return nil
-			}
-		}
-
-		return nil
-	}, retries)
-}
-
-// Delete deletes a remote provider record in the underlying storage.
+// Delete deletes a remote provider record. Deleting a record that doesn't exist is not an error.
 func (s *RemoteProviderStoreImpl) Delete(id string) error {
-	if err := s.store.Delete(id); err != nil {
-		return fmt.Errorf("delete remote provider record: %w", err)
-	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.records = slices.DeleteFunc(s.records, func(r RemoteProviderRecord) bool { return r.ID == id })
 
 	return nil
 }
