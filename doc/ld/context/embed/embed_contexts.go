@@ -30,8 +30,6 @@ var (
 	w3idDIDDocRes []byte
 	//go:embed third_party/w3c-ccg.github.io/wallet-v1.jsonld
 	w3idWalletV1 []byte
-	//go:embed third_party/w3c-ccg.github.io/ldp-bbs2020_v1.jsonld
-	ldpBBS2020 []byte
 	//go:embed third_party/w3c-ccg.github.io/lds-jws2020_v1.jsonld
 	ldsJWS2020 []byte
 	//go:embed third_party/w3c-ccg.github.io/security_v1.jsonld
@@ -94,16 +92,6 @@ var Contexts = []ldcontext.Document{ //nolint:gochecknoglobals
 		URL:         "https://w3id.org/wallet/v1",
 		DocumentURL: "https://w3c-ccg.github.io/universal-wallet-interop-spec/contexts/wallet-v1.json",
 		Content:     w3idWalletV1,
-	},
-	{
-		URL:         "https://w3id.org/security/bbs/v1",
-		DocumentURL: "https://w3c-ccg.github.io/ldp-bbs2020/contexts/v1/",
-		Content:     ldpBBS2020,
-	},
-	{
-		URL:         "https://w3id.org/security/suites/bls12381-2020/v1",
-		DocumentURL: "https://w3c-ccg.github.io/ldp-bbs2020/contexts/v1/",
-		Content:     ldpBBS2020,
 	},
 	{
 		URL:         "https://w3id.org/security/jws/v1",
