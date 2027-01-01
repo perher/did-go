@@ -13,9 +13,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/perher/kms-go/spi/kms"
 	"github.com/stretchr/testify/require"
 
+	"github.com/perher/did-go/doc/keytype"
 	"github.com/perher/did-go/doc/ld/processor"
 	"github.com/perher/did-go/doc/ld/proof"
 	"github.com/perher/did-go/doc/signature/api"
@@ -28,7 +28,7 @@ func TestVerify(t *testing.T) {
 	// happy path
 	okKeyResolver := &testKeyResolver{
 		publicKey: &api.PublicKey{
-			Type:  kms.ED25519,
+			Type:  string(keytype.ED25519),
 			Value: []byte("signature"),
 		},
 	}

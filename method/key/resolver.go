@@ -13,10 +13,9 @@ import (
 	"fmt"
 	"regexp"
 
-	"github.com/perher/kms-go/doc/jose/jwk/jwksupport"
-	"github.com/perher/kms-go/doc/util/fingerprint"
-
 	"github.com/perher/did-go/doc/did"
+	"github.com/perher/did-go/doc/fingerprint"
+	"github.com/perher/did-go/doc/jwk/jwksupport"
 	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
@@ -52,24 +51,11 @@ func createDIDDocFromPubKey(kid string, code uint64, pubKeyBytes []byte) (*did.D
 	switch code {
 	case fingerprint.ED25519PubKeyMultiCodec:
 		return createEd25519DIDDoc(kid, pubKeyBytes, ed25519VerificationKey2018)
-	case fingerprint.BLS12381g2PubKeyMultiCodec, fingerprint.BLS12381g1g2PubKeyMultiCodec:
-		return createBase58DIDDoc(kid, bls12381G2Key2020, pubKeyBytes)
 	case fingerprint.P256PubKeyMultiCodec, fingerprint.P384PubKeyMultiCodec, fingerprint.P521PubKeyMultiCodec:
 		return createJSONWebKey2020DIDDoc(kid, code, pubKeyBytes)
 	}
 
 	return nil, fmt.Errorf("unsupported key multicodec code [0x%x]", code)
-}
-
-func createBase58DIDDoc(kid, keyType string, pubKeyBytes []byte) (*did.Doc, error) {
-	didKey := fmt.Sprintf("did:key:%s", kid) //nolint:perfsprint
-
-	keyID := fmt.Sprintf("%s#%s", didKey, kid)
-	publicKey := did.NewVerificationMethodFromBytes(keyID, keyType, didKey, pubKeyBytes)
-
-	didDoc := createDoc(publicKey, publicKey, didKey)
-
-	return didDoc, nil
 }
 
 func createJSONWebKey2020DIDDoc(kid string, code uint64, pubKeyBytes []byte) (*did.Doc, error) {
@@ -119,21 +105,16 @@ func createJSONWebKey2020DIDDoc(kid string, code uint64, pubKeyBytes []byte) (*d
 func createEd25519DIDDoc(kid string, pubKeyBytes []byte, verificationKeyType string) (*did.Doc, error) {
 	didKey := fmt.Sprintf("did:key:%s", kid) //nolint:perfsprint
 
-	// did:key can't add non converted encryption key as keyAgreement (unless it's added as an option just like creator,
-	// it can be added and read here if needed. Below TODO is a reminder for this)
-	// TODO find a way to get the Encryption key as in creator.go
-	// for now keeping original ed25519 to X25519 key conversion as keyAgreement.
-	keyAgr, err := keyAgreementFromEd25519(didKey, pubKeyBytes, verificationKeyType)
-	if err != nil {
-		return nil, fmt.Errorf("pub:key vdr Read: failed to fetch KeyAgreement: %w", err)
+	if err := checkEd25519KeySize(pubKeyBytes); err != nil {
+		return nil, fmt.Errorf("pub:key vdr Read: %w", err)
 	}
 
 	keyID := fmt.Sprintf("%s#%s", didKey, kid)
 	publicKey := did.NewVerificationMethodFromBytes(keyID, verificationKeyType, didKey, pubKeyBytes)
 
-	didDoc := createDoc(publicKey, keyAgr, didKey)
-
-	return didDoc, nil
+	// An Ed25519 key can't be used for key agreement. Deriving an X25519 key from it is optional in the did:key
+	// specification (enableEncryptionKeyDerivation) and not supported.
+	return createDoc(publicKey, nil, didKey), nil
 }
 
 func isValidMethodID(id string) bool {

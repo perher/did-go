@@ -11,9 +11,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/perher/kms-go/doc/jose/jwk"
-
 	"github.com/perher/did-go/doc/did"
+	"github.com/perher/did-go/doc/jwk"
 	vdrapi "github.com/perher/did-go/vdr/api"
 )
 

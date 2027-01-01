@@ -14,16 +14,16 @@ import (
 	"testing"
 
 	"github.com/btcsuite/btcd/address/v2/base58"
-	"github.com/perher/kms-go/doc/jose/jwk/jwksupport"
 	"github.com/stretchr/testify/require"
 
 	"github.com/perher/did-go/doc/did"
+	"github.com/perher/did-go/doc/jwk/jwksupport"
+	vdrapi "github.com/perher/did-go/vdr/api"
 )
 
 func TestBuild(t *testing.T) {
 	const (
 		pubKeyBase58Ed25519 = "B12NYF8RrR3h41TDCTJojY59usg3mbtbjnFs7Eud1Y6u"
-		pubKeyBase58BBS     = "25EEkQtcLKsEzQ6JTo9cg4W7NHpaurn4Wg6LaNPFq6JQXnrP91SDviUz7KrJVMJd76CtAZFsRLYzvgX2JGxo2ccUHtuHk7ELCWwrkBDfrXCFVfqJKDootee9iVaF6NpdJtBE" //nolint:lll
 		pubKeyBase58P256    = "Q1sFNywhsHf5Wds93YN1b97jrFiUQchN3nDgboS64kqzbTrPNN6ESCibhyNEidDMHa6M1V43dVeiFpBaUa4RXxMa"
 		pubKeyBase58P384    = "7xunFyusHxhJS3tbNWcX7xHCLRPnsScaBJJQUWw8KPpTTPfUSw9RbdyQYCBaLopw6eVQJv1G4ZD4EWgnE3zmkuiGHTq5y1KAwPAUv9Q4XXBricnzAxKamSHJiX29uQqGtbux"                                                  //nolint:lll
 		pubKeyBase58P521    = "CqTBHvN1FwpkcrhNddXM3zSZRF7rUNSCCBuPWRxBmNAGBMa91by5XebadFwGJ2d1AVJMbUUKmUiBGXaCDDVEDn5fthbSBosoFG4anpQextGkuHHJohZxeLrGuyHc4JZYGyWFbAXVRKTMFRxuF8eQ88zqvjEV6k8oNbQ6vELYFp9CjQudG7cqP" //nolint:lll
@@ -58,7 +58,7 @@ func TestBuild(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, docResolution.DIDDocument)
 
-		assertEd25519Doc(t, docResolution.DIDDocument, pubKey.Type, x25519KeyAgreementKey2019)
+		assertEd25519Doc(t, docResolution.DIDDocument, pubKey.Type)
 	})
 
 	t.Run("build with default key type", func(t *testing.T) {
@@ -73,22 +73,34 @@ func TestBuild(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, docResolution.DIDDocument)
 
-		assertEd25519Doc(t, docResolution.DIDDocument, pubKey.Type, x25519KeyAgreementKey2020)
+		assertEd25519Doc(t, docResolution.DIDDocument, pubKey.Type)
 	})
 
-	t.Run("build with BLS12381G2 key type", func(t *testing.T) {
-		v := New()
-
+	t.Run("build with encryption key", func(t *testing.T) {
 		pubKey := did.VerificationMethod{
-			Type:  bls12381G2Key2020,
-			Value: base58.Decode(pubKeyBase58BBS),
+			Type:  ed25519VerificationKey2020,
+			Value: base58.Decode(pubKeyBase58Ed25519),
 		}
+		encryptionKey := &did.VerificationMethod{ID: "#enc", Type: "X25519KeyAgreementKey2020", Value: make([]byte, 32)}
 
-		docResolution, err := v.Create(&did.Doc{VerificationMethod: []did.VerificationMethod{pubKey}})
+		docResolution, err := New().Create(&did.Doc{VerificationMethod: []did.VerificationMethod{pubKey}},
+			vdrapi.WithOption(EncryptionKey, encryptionKey))
 		require.NoError(t, err)
-		require.NotNil(t, docResolution.DIDDocument)
+		require.Len(t, docResolution.DIDDocument.KeyAgreement, 1)
+		require.Equal(t, *encryptionKey, docResolution.DIDDocument.KeyAgreement[0].VerificationMethod)
 
-		assertBBSDoc(t, docResolution.DIDDocument)
+		_, err = New().Create(&did.Doc{VerificationMethod: []did.VerificationMethod{pubKey}},
+			vdrapi.WithOption(EncryptionKey, "invalid"))
+		require.EqualError(t, err, "encryptionKey not VerificationMethod")
+	})
+
+	t.Run("invalid Ed25519 key size", func(t *testing.T) {
+		for _, size := range []int{0, 31, 33} {
+			pubKey := did.VerificationMethod{Type: ed25519VerificationKey2020, Value: make([]byte, size)}
+
+			_, err := New().Create(&did.Doc{VerificationMethod: []did.VerificationMethod{pubKey}})
+			require.ErrorContains(t, err, "Ed25519 public key size is invalid")
+		}
 	})
 
 	t.Run("build with NIST P-256 key type", func(t *testing.T) {
@@ -209,31 +221,15 @@ func assertEd25519Doc(
 	t *testing.T,
 	doc *did.Doc,
 	expectedVerificationKeyType string,
-	agreement string,
 ) {
 	const (
-		didKey         = "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH"
-		didKeyID       = "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH" //nolint:lll
-		agreementKeyID = "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#z6LSbysY2xFMRpGMhb7tFTLMpeuPRaqaWM1yECx2AtzE3KCc" //nolint:lll
+		didKey   = "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH"
+		didKeyID = "did:key:z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH#z6MkpTHR8VNsBxYAAWHut2Geadd9jSwuBV8xRoAnwWsdvktH" //nolint:lll
 
-		pubKeyBase58       = "B12NYF8RrR3h41TDCTJojY59usg3mbtbjnFs7Eud1Y6u"
-		keyAgreementBase58 = "JhNWeSVLMYccCk7iopQW4guaSJTojqpMEELgSLhKwRr"
+		pubKeyBase58 = "B12NYF8RrR3h41TDCTJojY59usg3mbtbjnFs7Eud1Y6u"
 	)
 
-	assertDualBase58Doc(t, doc, didKey, didKeyID, expectedVerificationKeyType, pubKeyBase58,
-		agreementKeyID, agreement, keyAgreementBase58)
-}
-
-func assertBBSDoc(t *testing.T, doc *did.Doc) {
-	// did key from  https://w3c-ccg.github.io/did-method-key/#example-6
-	const (
-		didKey       = "did:key:zUC7K4ndUaGZgV7Cp2yJy6JtMoUHY6u7tkcSYUvPrEidqBmLCTLmi6d5WvwnUqejscAkERJ3bfjEiSYtdPkRSE8kSa11hFBr4sTgnbZ95SJj19PN2jdvJjyzpSZgxkyyxNnBNnY"                                                                                                                                         //nolint:lll
-		didKeyID     = "did:key:zUC7K4ndUaGZgV7Cp2yJy6JtMoUHY6u7tkcSYUvPrEidqBmLCTLmi6d5WvwnUqejscAkERJ3bfjEiSYtdPkRSE8kSa11hFBr4sTgnbZ95SJj19PN2jdvJjyzpSZgxkyyxNnBNnY#zUC7K4ndUaGZgV7Cp2yJy6JtMoUHY6u7tkcSYUvPrEidqBmLCTLmi6d5WvwnUqejscAkERJ3bfjEiSYtdPkRSE8kSa11hFBr4sTgnbZ95SJj19PN2jdvJjyzpSZgxkyyxNnBNnY" //nolint:lll
-		pubKeyBase58 = "25EEkQtcLKsEzQ6JTo9cg4W7NHpaurn4Wg6LaNPFq6JQXnrP91SDviUz7KrJVMJd76CtAZFsRLYzvgX2JGxo2ccUHtuHk7ELCWwrkBDfrXCFVfqJKDootee9iVaF6NpdJtBE"                                                                                                                                                    //nolint:lll
-	)
-
-	assertDualBase58Doc(t, doc, didKey, didKeyID, bls12381G2Key2020, pubKeyBase58,
-		"", "", "")
+	assertBase58Doc(t, doc, didKey, didKeyID, expectedVerificationKeyType, pubKeyBase58)
 }
 
 func assertP256Doc(t *testing.T, doc *did.Doc) {
@@ -244,8 +240,7 @@ func assertP256Doc(t *testing.T, doc *did.Doc) {
 		pubKeyBase58 = "Q1sFNywhsHf5Wds93YN1b97jrFiUQchN3nDgboS64kqzbTrPNN6ESCibhyNEidDMHa6M1V43dVeiFpBaUa4RXxMa"
 	)
 
-	assertDualBase58Doc(t, doc, didKey, didKeyID, jsonWebKey2020, pubKeyBase58,
-		"", "", "")
+	assertBase58Doc(t, doc, didKey, didKeyID, jsonWebKey2020, pubKeyBase58)
 }
 
 func assertP384Doc(t *testing.T, doc *did.Doc) {
@@ -256,8 +251,7 @@ func assertP384Doc(t *testing.T, doc *did.Doc) {
 		pubKeyBase58 = "7xunFyusHxhJS3tbNWcX7xHCLRPnsScaBJJQUWw8KPpTTPfUSw9RbdyQYCBaLopw6eVQJv1G4ZD4EWgnE3zmkuiGHTq5y1KAwPAUv9Q4XXBricnzAxKamSHJiX29uQqGtbux"                    //nolint:lll
 	)
 
-	assertDualBase58Doc(t, doc, didKey, didKeyID, jsonWebKey2020, pubKeyBase58,
-		"", "", "")
+	assertBase58Doc(t, doc, didKey, didKeyID, jsonWebKey2020, pubKeyBase58)
 }
 
 func assertP521Doc(t *testing.T, doc *did.Doc) {
@@ -268,16 +262,10 @@ func assertP521Doc(t *testing.T, doc *did.Doc) {
 		pubKeyBase58 = "CqTBHvN1FwpkcrhNddXM3zSZRF7rUNSCCBuPWRxBmNAGBMa91by5XebadFwGJ2d1AVJMbUUKmUiBGXaCDDVEDn5fthbSBosoFG4anpQextGkuHHJohZxeLrGuyHc4JZYGyWFbAXVRKTMFRxuF8eQ88zqvjEV6k8oNbQ6vELYFp9CjQudG7cqP"                     //nolint:lll
 	)
 
-	assertDualBase58Doc(t, doc, didKey, didKeyID, jsonWebKey2020, pubKeyBase58,
-		"", "", "")
+	assertBase58Doc(t, doc, didKey, didKeyID, jsonWebKey2020, pubKeyBase58)
 }
 
 func assertBase58Doc(t *testing.T, doc *did.Doc, didKey, didKeyID, didKeyType, pubKeyBase58 string) {
-	assertDualBase58Doc(t, doc, didKey, didKeyID, didKeyType, pubKeyBase58, didKeyID, didKeyType, pubKeyBase58)
-}
-
-func assertDualBase58Doc(t *testing.T, doc *did.Doc, didKey, didKeyID, didKeyType, pubKeyBase58,
-	agreementKeyID, keyAgreementType, keyAgreementBase58 string) {
 	var context string
 	switch ctx := doc.Context.(type) {
 	case string:
@@ -303,13 +291,6 @@ func assertDualBase58Doc(t *testing.T, doc *did.Doc, didKey, didKeyID, didKeyTyp
 		Value:      base58.Decode(pubKeyBase58),
 	}
 
-	expectedKeyAgreement := &did.VerificationMethod{
-		ID:         agreementKeyID,
-		Type:       keyAgreementType,
-		Controller: didKey,
-		Value:      base58.Decode(keyAgreementBase58),
-	}
-
 	// validate publicKey
 	assertPubKey(t, expectedPubKey, &doc.VerificationMethod[0])
 
@@ -325,10 +306,7 @@ func assertDualBase58Doc(t *testing.T, doc *did.Doc, didKey, didKeyID, didKeyTyp
 	// validate capabilityInvocation
 	assertPubKey(t, expectedPubKey, &doc.CapabilityInvocation[0].VerificationMethod)
 
-	if len(doc.KeyAgreement) > 0 {
-		// validate keyAgreement
-		assertPubKey(t, expectedKeyAgreement, &doc.KeyAgreement[0].VerificationMethod)
-	}
+	require.Empty(t, doc.KeyAgreement)
 }
 
 func assertPubKey(t *testing.T, expectedPubKey, actualPubKey *did.VerificationMethod) {

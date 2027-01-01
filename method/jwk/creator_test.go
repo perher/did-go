@@ -12,13 +12,13 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/perher/did-go/pkg/canonicalizer"
-	jwkapi "github.com/perher/kms-go/doc/jose/jwk"
-	"github.com/perher/kms-go/doc/jose/jwk/jwksupport"
 	"github.com/stretchr/testify/require"
 
 	"github.com/perher/did-go/doc/did"
+	jwkapi "github.com/perher/did-go/doc/jwk"
+	"github.com/perher/did-go/doc/jwk/jwksupport"
 	"github.com/perher/did-go/method/jwk"
+	"github.com/perher/did-go/pkg/canonicalizer"
 )
 
 func TestCreate(t *testing.T) {

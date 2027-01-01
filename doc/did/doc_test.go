@@ -23,11 +23,9 @@ import (
 	gojose "github.com/go-jose/go-jose/v4"
 	"github.com/stretchr/testify/require"
 
-	"github.com/perher/did-go/doc/internal/mock/signature"
-
-	"github.com/perher/kms-go/doc/jose/jwk"
-
 	"github.com/perher/did-go/doc/did/endpoint"
+	"github.com/perher/did-go/doc/internal/mock/signature"
+	"github.com/perher/did-go/doc/jwk"
 	"github.com/perher/did-go/doc/ld/testutil"
 	"github.com/perher/did-go/doc/signature/api"
 	"github.com/perher/did-go/doc/signature/signer"

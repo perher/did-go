@@ -21,10 +21,10 @@ import (
 
 	"github.com/btcsuite/btcd/address/v2/base58"
 	"github.com/multiformats/go-multibase"
-	"github.com/perher/kms-go/doc/jose/jwk"
 	"github.com/xeipuuv/gojsonschema"
 
 	"github.com/perher/did-go/doc/did/endpoint"
+	"github.com/perher/did-go/doc/jwk"
 	"github.com/perher/did-go/doc/ld/processor"
 	sigproof "github.com/perher/did-go/doc/ld/proof"
 	"github.com/perher/did-go/doc/signature/api"

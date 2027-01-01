@@ -7,6 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 package key
 
 import (
+	"bytes"
 	"crypto/elliptic"
 	"encoding/base64"
 	"math/big"
@@ -14,7 +15,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/perher/kms-go/doc/util/fingerprint"
+	"github.com/perher/did-go/doc/fingerprint"
 )
 
 func TestReadInvalid(t *testing.T) {
@@ -66,51 +67,32 @@ func TestReadEd25519(t *testing.T) {
 		docResolution, err := v.Read(didEd25519)
 		require.NoError(t, err)
 		require.NotNil(t, docResolution.DIDDocument)
-		require.True(t, docResolution.DIDDocument.KeyAgreement[0].Embedded)
 
-		assertEd25519Doc(t, docResolution.DIDDocument, ed25519VerificationKey2018, x25519KeyAgreementKey2019)
+		assertEd25519Doc(t, docResolution.DIDDocument, ed25519VerificationKey2018)
+	})
+
+	t.Run("invalid key size", func(t *testing.T) {
+		for _, size := range []int{31, 33} {
+			didKey, _ := fingerprint.CreateDIDKeyByCode(fingerprint.ED25519PubKeyMultiCodec, bytes.Repeat([]byte{1}, size))
+
+			_, err := New().Read(didKey)
+			require.ErrorContains(t, err, "Ed25519 public key size is invalid")
+		}
 	})
 }
 
-func TestReadBBS(t *testing.T) {
-	v := New()
-
+func TestReadBLSNotSupported(t *testing.T) {
 	const (
-		k1       = "did:key:zUC7K4ndUaGZgV7Cp2yJy6JtMoUHY6u7tkcSYUvPrEidqBmLCTLmi6d5WvwnUqejscAkERJ3bfjEiSYtdPkRSE8kSa11hFBr4sTgnbZ95SJj19PN2jdvJjyzpSZgxkyyxNnBNnY"                                                                                                                                         //nolint:lll
-		k1KID    = "did:key:zUC7K4ndUaGZgV7Cp2yJy6JtMoUHY6u7tkcSYUvPrEidqBmLCTLmi6d5WvwnUqejscAkERJ3bfjEiSYtdPkRSE8kSa11hFBr4sTgnbZ95SJj19PN2jdvJjyzpSZgxkyyxNnBNnY#zUC7K4ndUaGZgV7Cp2yJy6JtMoUHY6u7tkcSYUvPrEidqBmLCTLmi6d5WvwnUqejscAkERJ3bfjEiSYtdPkRSE8kSa11hFBr4sTgnbZ95SJj19PN2jdvJjyzpSZgxkyyxNnBNnY" //nolint:lll
-		k1Base58 = "25EEkQtcLKsEzQ6JTo9cg4W7NHpaurn4Wg6LaNPFq6JQXnrP91SDviUz7KrJVMJd76CtAZFsRLYzvgX2JGxo2ccUHtuHk7ELCWwrkBDfrXCFVfqJKDootee9iVaF6NpdJtBE"                                                                                                                                                    //nolint:lll
-		k2       = "did:key:zUC7KKoJk5ttwuuc8pmQDiUmtckEPTwcaFVZe4DSFV7fURuoRnD17D3xkBK3A9tZqdADkTTMKSwNkhjo9Hs6HfgNUXo48TNRaxU6XPLSPdRgMc15jCD5DfN34ixjoVemY62JxnW"                                                                                                                                         //nolint:lll
-		k2KID    = "did:key:zUC7KKoJk5ttwuuc8pmQDiUmtckEPTwcaFVZe4DSFV7fURuoRnD17D3xkBK3A9tZqdADkTTMKSwNkhjo9Hs6HfgNUXo48TNRaxU6XPLSPdRgMc15jCD5DfN34ixjoVemY62JxnW#zUC7KKoJk5ttwuuc8pmQDiUmtckEPTwcaFVZe4DSFV7fURuoRnD17D3xkBK3A9tZqdADkTTMKSwNkhjo9Hs6HfgNUXo48TNRaxU6XPLSPdRgMc15jCD5DfN34ixjoVemY62JxnW" //nolint:lll
-		k2Base58 = "25VFRgQEfbJ3Pit6Z3mnZbKPK9BdQYGwdmfdcmderjYZ12BFNQYeowjMN1AYKKKcacF3UH35ZNpBqCR8y8QLeeaGLL7UKdKLcFje3VQnosesDNHsU8jBvtvYmLJusxXsSUBC"                                                                                                                                                    //nolint:lll
-
-		g1g2    = "did:key:z5TcDLDFhBEndYdwFKkQMgVTgtRHx2sniQisVxdiXZ96pcrRy2ehWvcHfhSrfDmozq8dQNxhu2u7y9FUKJ8R3VPZNPjEgsozTSx47WysNM9GESUMmyniFxbdbpxNdocx6SbRyf6nBTFzoXojbWjSsDN4LhNz1sAMzTXgh5HvLYtYzJXo1JtLZBwHgmvtWyEQqtxtjV2eo"                                                                                                                                                                                                           //nolint:lll
-		g1g2KID = "did:key:z5TcDLDFhBEndYdwFKkQMgVTgtRHx2sniQisVxdiXZ96pcrRy2ehWvcHfhSrfDmozq8dQNxhu2u7y9FUKJ8R3VPZNPjEgsozTSx47WysNM9GESUMmyniFxbdbpxNdocx6SbRyf6nBTFzoXojbWjSsDN4LhNz1sAMzTXgh5HvLYtYzJXo1JtLZBwHgmvtWyEQqtxtjV2eo#z5TcDLDFhBEndYdwFKkQMgVTgtRHx2sniQisVxdiXZ96pcrRy2ehWvcHfhSrfDmozq8dQNxhu2u7y9FUKJ8R3VPZNPjEgsozTSx47WysNM9GESUMmyniFxbdbpxNdocx6SbRyf6nBTFzoXojbWjSsDN4LhNz1sAMzTXgh5HvLYtYzJXo1JtLZBwHgmvtWyEQqtxtjV2eo" //nolint:lll
-		g1g2B58 = "26jjNXrWtHvbrVaiYBKcFRkCvzyTUfg1W4odspRJjfQRfoT33jr91dEn2wqzaWVVVw1WmFwpGxrioYvy3sbvgphfu2D4nJUvrmQ7ZtoykgXA4EuJhmmV3TnnfHnBkKKBWn5q"                                                                                                                                                                                                                                                                                        //nolint:lll
+		g2   = "did:key:zUC7K4ndUaGZgV7Cp2yJy6JtMoUHY6u7tkcSYUvPrEidqBmLCTLmi6d5WvwnUqejscAkERJ3bfjEiSYtdPkRSE8kSa11hFBr4sTgnbZ95SJj19PN2jdvJjyzpSZgxkyyxNnBNnY"                                                                   //nolint:lll
+		g1g2 = "did:key:z5TcDLDFhBEndYdwFKkQMgVTgtRHx2sniQisVxdiXZ96pcrRy2ehWvcHfhSrfDmozq8dQNxhu2u7y9FUKJ8R3VPZNPjEgsozTSx47WysNM9GESUMmyniFxbdbpxNdocx6SbRyf6nBTFzoXojbWjSsDN4LhNz1sAMzTXgh5HvLYtYzJXo1JtLZBwHgmvtWyEQqtxtjV2eo" //nolint:lll
 	)
 
-	t.Run("key 1", func(t *testing.T) {
-		docResolution, err := v.Read(k1)
-		require.NoError(t, err)
-		require.NotNil(t, docResolution.DIDDocument)
+	shortG1G2 := "did:key:" + fingerprint.KeyFingerprint(0xee, bytes.Repeat([]byte{1}, 32))
 
-		assertBase58Doc(t, docResolution.DIDDocument, k1, k1KID, bls12381G2Key2020, k1Base58)
-	})
-
-	t.Run("key 2", func(t *testing.T) {
-		docResolution, err := v.Read(k2)
-		require.NoError(t, err)
-		require.NotNil(t, docResolution.DIDDocument)
-
-		assertBase58Doc(t, docResolution.DIDDocument, k2, k2KID, bls12381G2Key2020, k2Base58)
-	})
-
-	t.Run("G1G2 concatenated keys resolved as Bls12381G2Key2020", func(t *testing.T) {
-		docResolution, err := v.Read(g1g2)
-		require.NoError(t, err)
-		require.NotNil(t, docResolution.DIDDocument)
-
-		assertBase58Doc(t, docResolution.DIDDocument, g1g2, g1g2KID, bls12381G2Key2020, g1g2B58)
-	})
+	for didKey, code := range map[string]string{g2: "0xeb", g1g2: "0xee", shortG1G2: "0xee"} {
+		_, err := New().Read(didKey)
+		require.ErrorContains(t, err, "unsupported key multicodec code ["+code+"]")
+	}
 }
 
 func readBigInt(t *testing.T, b64 string) *big.Int {
